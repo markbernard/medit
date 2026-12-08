@@ -48,7 +48,7 @@ public class ApplicationPreferences {
     /** Define in one spot to use everywhere */
     public static final String FILE_PATH_SEPARATOR = "/";
     /** Application temp folder */
-    public static final String TEMP_FOLDER = System.getProperty("java.io.tmpdir").replace("\\", "/") + "MEdit/";
+    public static final String TEMP_FOLDER;
     /** Holds the current line separator */
     public static final String NEW_LINE_CHAR = System.getProperty("line.separator");
 
@@ -57,6 +57,12 @@ public class ApplicationPreferences {
     private static final String CONFIG_FILE_NAME = "medit_config.xml";
     
     static {
+        String temp = System.getProperty("java.io.tmpdir").replace("\\", "/");
+        if (!temp.endsWith("/")) {
+            temp += "/";
+        }
+        temp += "MEdit/";
+        TEMP_FOLDER = temp;
         new File(TEMP_FOLDER).mkdirs();
     }
     
