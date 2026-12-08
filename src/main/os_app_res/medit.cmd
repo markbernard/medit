@@ -1,2 +1,2 @@
 @echo off
-start javaw -jar -DJEDIT_LOG_LEVEL=WARN jedit-1.0.0.jar
+start javaw -jar -DMEDIT_LOG_LEVEL=WARN medit-1.4.0.jar

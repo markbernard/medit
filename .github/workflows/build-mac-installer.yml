@@ -27,7 +27,7 @@ jobs:
       - name: Prepare input directory
         run: |
           mkdir -p target/jpackage-input
-          cp target/medit-1.3.0.jar target/jpackage-input/
+          cp target/medit-1.4.0.jar target/jpackage-input/
 
       - name: Package macOS Installer (.dmg)
         run: |
@@ -36,7 +36,7 @@ jobs:
             --name "MEdit" \
             --app-version "${GITHUB_REF_NAME#v}" \
             --input target/jpackage-input \
-            --main-jar medit-1.3.0.jar \
+            --main-jar medit-1.4.0.jar \
             --main-class io.github.markbernard.medit.MEdit \
             --icon "src/main/resources/icons/medit.icns" \
             --java-options "-DMEDIT_LOG_LEVEL=WARN" \

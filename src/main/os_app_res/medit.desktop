@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=JEdit
-Comment=Launch Jedit
-Exec=/usr/bin/jedit
-Icon=/opt/jedit/jedit.png
+Name=MEdit
+Comment=Launch MEdit
+Exec=/usr/bin/medit
+Icon=/opt/jedit/medit.png
 Terminal=false
 Categories=Utility;

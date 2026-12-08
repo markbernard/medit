@@ -56,6 +56,10 @@ public class ApplicationPreferences {
     private static final String USER_HOME = System.getProperty("user.home");
     private static final String CONFIG_FILE_NAME = "medit_config.xml";
     
+    static {
+        new File(TEMP_FOLDER).mkdirs();
+    }
+    
     private static ApplicationPreferences instance;
     
     private File configurationPath;

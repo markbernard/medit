@@ -363,24 +363,26 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         List<TextDocument> loadedDocuments = new ArrayList<>();
         File tempFolder = new File(TEMP_FOLDER);
         File[] tempFiles = tempFolder.listFiles();
-        List<String> orphanFiles = new ArrayList<>();
-        for (File tempFile : tempFiles) {
-            if (tempFile.getAbsolutePath().endsWith(".bak")) {
-                orphanFiles.add(tempFile.getAbsolutePath());
-            }
-        }
-        if (orphanFiles.size() > 0) {
-            OrphanDialog dialog = new OrphanDialog(parent, orphanFiles);
-            dialog.setVisible(true);
-            List<String> selectedOrphans = dialog.getSelectedOrphans();
-            for (String orphan : orphanFiles) {
-                File orphanFile = new File(orphan);
-                if (selectedOrphans.contains(orphan)) {
-                    newDocument();
-                    currentDocument.loadOrphanFile(orphanFile);
-                    loadedDocuments.add(currentDocument);
+        if (tempFiles != null) {
+            List<String> orphanFiles = new ArrayList<>();
+            for (File tempFile : tempFiles) {
+                if (tempFile.getAbsolutePath().endsWith(".bak")) {
+                    orphanFiles.add(tempFile.getAbsolutePath());
                 }
-                orphanFile.delete();
+            }
+            if (orphanFiles.size() > 0) {
+                OrphanDialog dialog = new OrphanDialog(parent, orphanFiles);
+                dialog.setVisible(true);
+                List<String> selectedOrphans = dialog.getSelectedOrphans();
+                for (String orphan : orphanFiles) {
+                    File orphanFile = new File(orphan);
+                    if (selectedOrphans.contains(orphan)) {
+                        newDocument();
+                        currentDocument.loadOrphanFile(orphanFile);
+                        loadedDocuments.add(currentDocument);
+                    }
+                    orphanFile.delete();
+                }
             }
         }
         
