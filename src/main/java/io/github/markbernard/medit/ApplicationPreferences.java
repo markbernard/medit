@@ -49,6 +49,9 @@ public class ApplicationPreferences {
     public static final String FILE_PATH_SEPARATOR = "/";
     /** Application temp folder */
     public static final String TEMP_FOLDER = System.getProperty("java.io.tmpdir").replace("\\", "/") + "MEdit/";
+    /** Holds the current line separator */
+    public static final String NEW_LINE_CHAR = System.getProperty("line.separator");
+
 
     private static final String USER_HOME = System.getProperty("user.home");
     private static final String CONFIG_FILE_NAME = "medit_config.xml";
@@ -119,6 +122,16 @@ public class ApplicationPreferences {
     private boolean wholeWord;
     @Element(required = false)
     private boolean findDirectionDown;
+    @Element(required = false)
+    private int differenceDialogX;
+    @Element(required = false)
+    private int differenceDialogY;
+    @Element(required = false)
+    private int differenceDialogWidth;
+    @Element(required = false)
+    private int differenceDialogHeight;
+    @Element(required = false)
+    private int differenceDialogDividerLocation;
     
     /**
      * @return The one instance
@@ -189,6 +202,11 @@ public class ApplicationPreferences {
         matchCase = false;
         wholeWord = false;
         findDirectionDown = true;
+        differenceDialogX = 0;
+        differenceDialogY = 0;
+        differenceDialogWidth = 1280;
+        differenceDialogHeight = 1024;
+        differenceDialogDividerLocation = 640;
     }
     
     private void copy(ApplicationPreferences copyFrom) {
@@ -223,6 +241,11 @@ public class ApplicationPreferences {
         matchCase = copyFrom.matchCase;
         wholeWord = copyFrom.wholeWord;
         findDirectionDown = copyFrom.findDirectionDown;
+        differenceDialogX = copyFrom.differenceDialogX;
+        differenceDialogY = copyFrom.differenceDialogY;
+        differenceDialogWidth = copyFrom.differenceDialogWidth;
+        differenceDialogHeight = copyFrom.differenceDialogHeight;
+        differenceDialogDividerLocation = copyFrom.differenceDialogDividerLocation;
     }
     
     /**
@@ -647,5 +670,75 @@ public class ApplicationPreferences {
      */
     public void setFindDirectionDown(boolean findDirectionDown) {
         this.findDirectionDown = findDirectionDown;
+    }
+
+    /**
+     * @return the differenceDialogX
+     */
+    public int getDifferenceDialogX() {
+        return differenceDialogX;
+    }
+
+    /**
+     * @param differenceDialogX the differenceDialogX to set
+     */
+    public void setDifferenceDialogX(int differenceDialogX) {
+        this.differenceDialogX = differenceDialogX;
+    }
+
+    /**
+     * @return the differenceDialogY
+     */
+    public int getDifferenceDialogY() {
+        return differenceDialogY;
+    }
+
+    /**
+     * @param differenceDialogY the differenceDialogY to set
+     */
+    public void setDifferenceDialogY(int differenceDialogY) {
+        this.differenceDialogY = differenceDialogY;
+    }
+
+    /**
+     * @return the differenceDialogWidth
+     */
+    public int getDifferenceDialogWidth() {
+        return differenceDialogWidth;
+    }
+
+    /**
+     * @param differenceDialogWidth the differenceDialogWidth to set
+     */
+    public void setDifferenceDialogWidth(int differenceDialogWidth) {
+        this.differenceDialogWidth = differenceDialogWidth;
+    }
+
+    /**
+     * @return the differenceDialogHeight
+     */
+    public int getDifferenceDialogHeight() {
+        return differenceDialogHeight;
+    }
+
+    /**
+     * @param differenceDialogHeight the differenceDialogHeight to set
+     */
+    public void setDifferenceDialogHeight(int differenceDialogHeight) {
+        this.differenceDialogHeight = differenceDialogHeight;
+    }
+
+    /**
+     * @return the differenceDialogDividerLocation
+     */
+    public int getDifferenceDialogDividerLocation() {
+        return differenceDialogDividerLocation;
+    }
+
+    /**
+     * @param differenceDialogDividerLocation the differenceDialogDividerLocation to set
+     */
+    public void setDifferenceDialogDividerLocation(int differenceDialogDividerLocation) {
+        this.differenceDialogDividerLocation = differenceDialogDividerLocation;
     }
 }

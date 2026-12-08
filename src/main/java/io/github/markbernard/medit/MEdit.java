@@ -530,7 +530,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     }
     
     private void updateEncoding() {
-        if (currentDocument != null) {
+        if (currentDocument != null && currentDocument.getCharset() != null) {
             encodingLabel.setText(currentDocument.getCharset().displayName());
         }
     }

@@ -91,11 +91,13 @@ import org.fife.ui.rtextarea.TextMode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.github.markbernard.medit.dialog.DifferenceDialog;
 import io.github.markbernard.medit.dialog.EncodingDialog;
 import io.github.markbernard.medit.dialog.GoToDialog;
 import io.github.markbernard.medit.theme.ThemeManager;
 
 import static io.github.markbernard.medit.ApplicationPreferences.FILE_PATH_SEPARATOR;
+import static io.github.markbernard.medit.ApplicationPreferences.NEW_LINE_CHAR;
 import static io.github.markbernard.medit.ApplicationPreferences.TEMP_FOLDER;
 
 /**
@@ -104,7 +106,6 @@ import static io.github.markbernard.medit.ApplicationPreferences.TEMP_FOLDER;
 public class TextDocument extends JPanel implements DocumentListener, KeyListener, FocusListener {
     private static final long serialVersionUID = -6937922244390572212L;
     private static final Logger LOGGER = LoggerFactory.getLogger(TextDocument.class);
-    private static final String[] NEW_LINE_CHAR = {"\n", "\r\n"};
     private static final Object DIRTY_LOCK = new Object();
     private static final long BACKUP_INTERVAL = 1000 * 60 * 5; //5 minutes
     
@@ -112,7 +113,6 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     private RSyntaxTextArea syntaxTextArea;
     private RTextScrollPane textScrollPane;
     private transient LanguageInfo languageInfo;
-    private static final int NEW_LINE_TYPE_USED = 0;
 
     private String newFileName = "";
     private String fileName;
@@ -122,6 +122,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     private RUndoManager undoManager;
     private transient Charset charset;
     private boolean checkForFileChanges;
+    private StringBuilder contentBuffer;
     private FileTime fileTime;
     private long fileLength;
     private boolean fileCheckAlive;
@@ -145,6 +146,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         newFileName = "new " + documentNumber;
         fileName = newFileName;
         charset = StandardCharsets.UTF_8;
+        contentBuffer = new StringBuilder();
         backupMonitor();
         createGui();
         setLanguageInfo(DocumentFormatType.determineFormatFromFile(""));
@@ -159,10 +161,11 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         fileCheckAlive = true;
         backupAlive = true;
         this.mEdit = mEdit;
+        contentBuffer = new StringBuilder();
         parseFileName(file.getAbsolutePath().replace("\\", "/"));
         backupMonitor();
         createGui();
-        loadFile(file);
+        SwingUtilities.invokeLater(() -> loadFile(file) );
     }
 
     
@@ -538,8 +541,8 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             checkForFileChanges = false;
             checkFileEncoding(tikaInputStream);
             in = new InputStreamReader(tikaInputStream);
-            loadFileContents(in);
-            setDirty(false);
+            contentBuffer.setLength(0);
+            contentBuffer.append(loadFileContents(in));
             String fullPathToFile = path.getAbsolutePath();
             setLanguageInfo(DocumentFormatType.determineFormatFromFile(fullPathToFile));
             checkForUserTheme(fullPathToFile);
@@ -549,6 +552,10 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             syntaxTextArea.getDocument().addDocumentListener(this);
             fileLength = path.length();
             fileTime = Files.getLastModifiedTime(path.toPath());
+            checkForNewerBackup(path);
+            syntaxTextArea.setText(contentBuffer.toString());
+            syntaxTextArea.setCaretPosition(0);
+            setDirty(false);
             checkForFileChanges = true;
             watchDog();
             updateStatusBar(syntaxTextArea.getCaretPosition());
@@ -608,16 +615,44 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         tikaInputStream.rewind();
     }
 
-    private void loadFileContents(Reader in) throws IOException {
+    private String loadFileContents(Reader in) throws IOException {
         StringBuilder content = new StringBuilder();
         String line = null;
         BufferedReader reader = new BufferedReader(in);
         while ((line = reader.readLine()) != null) {
             content.append(line);
-            content.append(NEW_LINE_CHAR[NEW_LINE_TYPE_USED]);
+            content.append(NEW_LINE_CHAR);
         }
         in.close();
-        syntaxTextArea.setText(content.toString());
+        
+        return content.toString();
+    }
+    
+    private void checkForNewerBackup(File path) {
+        File backupFile = new File(path.getAbsolutePath() + ".bak");
+        if (backupFile.exists()) {
+            try {
+                FileTime backupFileTime = Files.getLastModifiedTime(backupFile.toPath());
+                if (backupFileTime.toInstant().isAfter(fileTime.toInstant())) {
+                    if (JOptionPane.showConfirmDialog(mEdit, "A newer backup version exists. Do you want to view it?\nClick Yes to view differences. Click not to delete the backup.", "New Backup Exists", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION) {
+                        try (Reader in = new BufferedReader(new InputStreamReader(new FileInputStream(backupFile), StandardCharsets.UTF_8))) {
+                            StringBuilder backupContent = new StringBuilder(loadFileContents(in));
+                            System.out.println("  Lines: " + contentBuffer.toString().split("\n|\r\n").length);
+                            System.out.println("B Lines: " + backupContent.toString().split("\n|\r\n").length);
+                            DifferenceDialog differenceDialog = new DifferenceDialog(mEdit.getParentFrame(), contentBuffer.toString(), backupContent.toString());
+                            differenceDialog.setVisible(true);
+                        } catch (IOException e) {
+                            LOGGER.warn("Could not load backup file: " + backupFile.getAbsolutePath(), e);
+                        }
+                    } else {
+//                        backupFile.delete();
+                        System.out.println("DELETED");
+                    }
+                }
+            } catch (IOException e) {
+                LOGGER.error("Could not get file time for " + backupFile.getAbsolutePath(), e);
+            }
+        }
     }
     
     /**
@@ -810,7 +845,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     private void saveFile(final String path, boolean clearDirty) {
         checkForFileChanges = false;
         final JComponent parentComponent = this;
-        new Thread(() -> {
+        SwingUtilities.invokeLater(() -> {
             try (Writer out = new OutputStreamWriter(new FileOutputStream(path), charset)) {
                 if (applicationPreferences.isConvertTabsOrSpacesOnSave()) {
                     if (applicationPreferences.isSpacesInsteadOfTabs()) {
@@ -821,7 +856,6 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                 }
                 out.write(syntaxTextArea.getText());
                 File file = new File(path);
-                checkForFileChanges = true;
                 fileLength = file.length();
                 fileTime = Files.getLastModifiedTime(file.toPath());
                 if (clearDirty) {
@@ -837,7 +871,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             } catch (IOException e) {
                 JOptionPane.showMessageDialog(parentComponent, "Unable to save the file: " + path, "Error saving file", JOptionPane.ERROR_MESSAGE);
             }
-        }, "Save " + fileName).start();
+        });
     }
 
     /**
