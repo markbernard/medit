@@ -39,7 +39,9 @@ import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.awt.print.PrinterJob;
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.Charset;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -103,7 +105,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     private JMenuItem editUndoMenuItem;
     private JMenuItem editRedoMenuItem;
     private final JPanel editorPanel;
-    private final JTabbedPane tabbedPane;
+    private JTabbedPane tabbedPane;
     private JLabel positionLabel;
     private JLabel capsLockLabel;
     private JLabel insertLabel;
@@ -120,16 +122,16 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     private boolean wholeWord;
     private boolean insertMode = true;
     private int newDocumentCounter;
-    private PrintRequestAttributeSet printRequestAttributeSet;
+    private transient PrintRequestAttributeSet printRequestAttributeSet;
     private boolean closeTabKeyPressed;
     
-    private final ApplicationPreferences applicationPreferences;
+    private final transient ApplicationPreferences applicationPreferences;
     
     /**
      * @param parent 
      * @param args 
      */
-    public MEdit(JFrame parent, String[] args) {
+    public MEdit(JFrame parent, String... args) {
         this.parent = parent;
         closeTabKeyPressed = false;
         setLayout(new BorderLayout());
@@ -140,6 +142,17 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         applicationPreferences.loadPrefs(parent);
         editorPanel = new JPanel(new BorderLayout());
         add(editorPanel, BorderLayout.CENTER);
+        newDocumentCounter = 1;
+        createTabbedPane();
+        createMenus();
+        createToolBar();
+        createStatusBar();
+        setupCtrlTab(tabbedPane);
+        setVisible(true);
+        handleDocumentStartup(args);
+    }
+
+    private void createTabbedPane() {
         tabbedPane = new JTabbedPane(SwingConstants.TOP);
         tabbedPane.setOpaque(false);
         tabbedPane.addMouseListener(new MouseAdapter() {
@@ -161,33 +174,6 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
             }
         });
         editorPanel.add(tabbedPane, BorderLayout.CENTER);
-        newDocumentCounter = 1;
-        createMenus();
-        createToolBar();
-        createStatusBar();
-        setupCtrlTab(tabbedPane);
-        setVisible(true);
-        new Thread(() -> {
-            List<TextDocument> loadedDocuments = checkForOrphans();
-            if (loadedDocuments.size() > 0) {
-                for (TextDocument doc : loadedDocuments) {
-                    doc.setOrphanDirty();
-                    int index = tabbedPane.indexOfComponent(doc);
-                    if (index > -1) {
-                        TabComponent tabComponent = (TabComponent) tabbedPane.getTabComponentAt(index);
-                        tabComponent.setName(doc.getTitle());
-                    }
-                }
-            } else {
-                if (args.length == 0) {
-                    newDocument();
-                } else {
-                    for (String arg : args) {
-                        loadFile(new File(arg));
-                    }
-                }
-            }
-        }, "Document Check").start();
     }
     
     private void createToolBar() {
@@ -358,6 +344,30 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
             }
         });
     }
+
+    private void handleDocumentStartup(String... args) {
+        new Thread(() -> {
+            List<TextDocument> loadedDocuments = checkForOrphans();
+            if (!loadedDocuments.isEmpty()) {
+                for (TextDocument doc : loadedDocuments) {
+                    doc.setOrphanDirty();
+                    int index = tabbedPane.indexOfComponent(doc);
+                    if (index > -1) {
+                        TabComponent tabComponent = (TabComponent) tabbedPane.getTabComponentAt(index);
+                        tabComponent.setName(doc.getTitle());
+                    }
+                }
+            } else {
+                if (args.length == 0) {
+                    newDocument();
+                } else {
+                    for (String arg : args) {
+                        loadFile(new File(arg));
+                    }
+                }
+            }
+        }, "Document Check").start();
+    }
     
     private List<TextDocument> checkForOrphans() {
         List<TextDocument> loadedDocuments = new ArrayList<>();
@@ -370,23 +380,31 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
                     orphanFiles.add(tempFile.getAbsolutePath());
                 }
             }
-            if (orphanFiles.size() > 0) {
-                OrphanDialog dialog = new OrphanDialog(parent, orphanFiles);
-                dialog.setVisible(true);
-                List<String> selectedOrphans = dialog.getSelectedOrphans();
-                for (String orphan : orphanFiles) {
-                    File orphanFile = new File(orphan);
-                    if (selectedOrphans.contains(orphan)) {
-                        newDocument();
-                        currentDocument.loadOrphanFile(orphanFile);
-                        loadedDocuments.add(currentDocument);
-                    }
-                    orphanFile.delete();
-                }
+            if (!orphanFiles.isEmpty()) {
+                handleOrphans(orphanFiles, loadedDocuments);
             }
         }
         
         return loadedDocuments;
+    }
+
+    private void handleOrphans(List<String> orphanFiles, List<TextDocument> loadedDocuments) {
+        OrphanDialog dialog = new OrphanDialog(parent, orphanFiles);
+        dialog.setVisible(true);
+        List<String> selectedOrphans = dialog.getSelectedOrphans();
+        for (String orphan : orphanFiles) {
+            File orphanFile = new File(orphan);
+            if (selectedOrphans.contains(orphan)) {
+                newDocument();
+                currentDocument.loadOrphanFile(orphanFile);
+                loadedDocuments.add(currentDocument);
+            }
+            try {
+                Files.delete(orphanFile.toPath());
+            } catch (IOException e) {
+                LOGGER.warn("Could not delete " + orphanFile.toString(), e);
+            }
+        }
     }
     
     private void updateRecentDocuments() {

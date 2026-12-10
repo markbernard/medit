@@ -26,7 +26,7 @@ public class OrphanDialog extends BasicDialog {
     private static final long serialVersionUID = 2663826205800015772L;
     
     private List<String> selectedOrphans;
-    private JList<String> list;
+    private final JList<String> list;
 
     /**
      * @param frame

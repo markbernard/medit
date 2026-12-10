@@ -107,7 +107,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     private static final long serialVersionUID = -6937922244390572212L;
     private static final Logger LOGGER = LoggerFactory.getLogger(TextDocument.class);
     private static final Object DIRTY_LOCK = new Object();
-    private static final long BACKUP_INTERVAL = 1000 * 60 * 5; //5 minutes
+    private static final long BACKUP_INTERVAL = 1000l * 60l * 5l; //5 minutes
     
     private final transient MEdit mEdit;
     private RSyntaxTextArea syntaxTextArea;
@@ -122,14 +122,14 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     private RUndoManager undoManager;
     private transient Charset charset;
     private boolean checkForFileChanges;
-    private StringBuilder contentBuffer;
-    private FileTime fileTime;
+    private final StringBuilder contentBuffer;
+    private transient FileTime fileTime;
     private long fileLength;
     private boolean fileCheckAlive;
     private boolean backupAlive;
-    private final Object threadLock = new Object();
-    private Thread watchDogThread;
-    private Thread backupThread;
+    private final transient Object threadLock = new Object();
+    private transient Thread watchDogThread;
+    private transient Thread backupThread;
     private long nextBackupTime;
 
     private final transient ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
@@ -635,23 +635,24 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                 FileTime backupFileTime = Files.getLastModifiedTime(backupFile.toPath());
                 if (backupFileTime.toInstant().isAfter(fileTime.toInstant())) {
                     if (JOptionPane.showConfirmDialog(mEdit, "A newer backup version exists. Do you want to view it?\nClick Yes to view differences. Click not to delete the backup.", "New Backup Exists", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION) {
-                        try (Reader in = new BufferedReader(new InputStreamReader(new FileInputStream(backupFile), StandardCharsets.UTF_8))) {
-                            StringBuilder backupContent = new StringBuilder(loadFileContents(in));
-                            System.out.println("  Lines: " + contentBuffer.toString().split("\n|\r\n").length);
-                            System.out.println("B Lines: " + backupContent.toString().split("\n|\r\n").length);
-                            DifferenceDialog differenceDialog = new DifferenceDialog(mEdit.getParentFrame(), contentBuffer.toString(), backupContent.toString());
-                            differenceDialog.setVisible(true);
-                        } catch (IOException e) {
-                            LOGGER.warn("Could not load backup file: " + backupFile.getAbsolutePath(), e);
-                        }
+                        loadBackupFile(backupFile);
                     } else {
 //                        backupFile.delete();
-                        System.out.println("DELETED");
                     }
                 }
             } catch (IOException e) {
                 LOGGER.error("Could not get file time for " + backupFile.getAbsolutePath(), e);
             }
+        }
+    }
+
+    private void loadBackupFile(File backupFile) {
+        try (Reader in = new BufferedReader(new InputStreamReader(new FileInputStream(backupFile), StandardCharsets.UTF_8))) {
+            StringBuilder backupContent = new StringBuilder(loadFileContents(in));
+            DifferenceDialog differenceDialog = new DifferenceDialog(mEdit.getParentFrame(), contentBuffer.toString(), backupContent.toString());
+            differenceDialog.setVisible(true);
+        } catch (IOException e) {
+            LOGGER.warn("Could not load backup file: " + backupFile.getAbsolutePath(), e);
         }
     }
     

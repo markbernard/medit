@@ -7,8 +7,6 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
-import java.awt.event.AdjustmentEvent;
-import java.awt.event.AdjustmentListener;
 import java.awt.event.KeyEvent;
 import java.util.Arrays;
 import java.util.List;
@@ -39,12 +37,10 @@ import static io.github.markbernard.medit.ApplicationPreferences.NEW_LINE_CHAR;
  */
 public class DifferenceDialog extends BasicDialog {
     private static final long serialVersionUID = 5570846079613231304L;
-    private final ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
+    private final transient ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
     
     private boolean keepOriginal;
-    private JSplitPane splitPane;
-    private AdjustmentListener originalListener;
-    private AdjustmentListener backupListener;
+    private final JSplitPane splitPane;
 
     /**
      * @param parent 
@@ -74,24 +70,7 @@ public class DifferenceDialog extends BasicDialog {
         splitPane.add(backupScroll, JSplitPane.RIGHT);
         final JScrollBar originalBar = originalScroll.getVerticalScrollBar();
         final JScrollBar backupBar = backupScroll.getVerticalScrollBar();
-        originalListener = new AdjustmentListener() {
-            @Override
-            public void adjustmentValueChanged(AdjustmentEvent e) {
-                backupBar.removeAdjustmentListener(backupListener);
-                backupBar.setValue(originalBar.getValue());
-                backupBar.addAdjustmentListener(backupListener);
-            }
-        };
-        backupListener = new AdjustmentListener() {
-            @Override
-            public void adjustmentValueChanged(AdjustmentEvent e) {
-                originalBar.removeAdjustmentListener(originalListener);
-                originalBar.setValue(backupBar.getValue());
-                originalBar.addAdjustmentListener(originalListener);
-            }
-        };
-        originalBar.addAdjustmentListener(originalListener);
-        backupBar.addAdjustmentListener(backupListener);
+        backupBar.setModel(originalBar.getModel());
         
         JPanel bottomPanel = new JPanel(new GridLayout(0, 1));
         add(bottomPanel, BorderLayout.SOUTH);
@@ -138,7 +117,7 @@ public class DifferenceDialog extends BasicDialog {
     
     private void processDifferences(String original, String backup, JEditorPane originalPane, JEditorPane backupPane) {
         DiffRowGenerator generator = DiffRowGenerator.create().showInlineDiffs(true).inlineDiffByWord(true).lineNormalizer(line -> line)
-                .oldTag(f -> f ? "<del style=\"background-color: #DFE043\">" : "</del>").newTag(f -> f ? "<strong style=\"background-color: #DFE043\">" : "</strong>").build();
+                .oldTag(f -> Boolean.TRUE.equals(f) ? "<del style=\"background-color: #DFE043\">" : "</del>").newTag(f -> Boolean.TRUE.equals(f) ? "<strong style=\"background-color: #DFE043\">" : "</strong>").build();
         
         List<DiffRow> rows = generator.generateDiffRows(Arrays.asList(original.replace("<", "&lt;").replace(">", "&gt;").split("\n|\r\n")), 
                 Arrays.asList(backup.replace("<", "&lt;").replace(">", "&gt;").split("\n|\r\n")));
@@ -148,8 +127,10 @@ public class DifferenceDialog extends BasicDialog {
         originalDiffs.append("<pre>");
         backupDiffs.append("<pre>");
         for (DiffRow row : rows) {
-            originalDiffs.append(row.getOldLine() + NEW_LINE_CHAR);
-            backupDiffs.append(row.getNewLine() + NEW_LINE_CHAR);
+            originalDiffs.append(row.getOldLine());
+            originalDiffs.append(NEW_LINE_CHAR);
+            backupDiffs.append(row.getNewLine());
+            backupDiffs.append(NEW_LINE_CHAR);
         }
         originalDiffs.append("</pre>");
         backupDiffs.append("</pre>");
