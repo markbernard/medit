@@ -380,8 +380,9 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
                         newDocument();
                         currentDocument.loadOrphanFile(orphanFile);
                         loadedDocuments.add(currentDocument);
+                    } else {
+                        orphanFile.delete();
                     }
-                    orphanFile.delete();
                 }
             }
         }
