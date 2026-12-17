@@ -69,6 +69,8 @@ public class ApplicationPreferences {
     private static ApplicationPreferences instance;
     
     private File configurationPath;
+    /** Location to save macros */
+    public File macroPath;
 
     @Element(required = false)
     private int windowX;
@@ -125,6 +127,34 @@ public class ApplicationPreferences {
     @Element(required = false)
     private int configurationDialogY;
     @Element(required = false)
+    private int aboutDialogX;
+    @Element(required = false)
+    private int aboutDialogY;
+    @Element(required = false)
+    private int encodingDialogX;
+    @Element(required = false)
+    private int encodingDialogY;
+    @Element(required = false)
+    private int fontDialogX;
+    @Element(required = false)
+    private int fontDialogY;
+    @Element(required = false)
+    private int goToDialogX;
+    @Element(required = false)
+    private int goToDialogY;
+    @Element(required = false)
+    private int orphanDialogX;
+    @Element(required = false)
+    private int orphanDialogY;
+    @Element(required = false)
+    private int saveMacroDialogX;
+    @Element(required = false)
+    private int saveMacroDialogY;
+    @Element(required = false)
+    private int searchDialogX;
+    @Element(required = false)
+    private int searchDialogY;
+    @Element(required = false)
     private boolean useRegex;
     @Element(required = false)
     private boolean matchCase;
@@ -173,6 +203,10 @@ public class ApplicationPreferences {
         if (!configurationPath.exists()) {
             configurationPath.mkdirs();
         }
+        macroPath = configurationPath.toPath().resolve("macros").toFile();
+        if (!macroPath.exists()) {
+            macroPath.mkdirs();
+        }
         
         resetToDefaults();
     }
@@ -208,6 +242,20 @@ public class ApplicationPreferences {
         enableLineNumbers = true;
         configurationDialogX = 0;
         configurationDialogY = 0;
+        aboutDialogX = 0;
+        aboutDialogY = 0;
+        encodingDialogX = 0;
+        encodingDialogY = 0;
+        fontDialogX = 0;
+        fontDialogY = 0;
+        goToDialogX = 0;
+        goToDialogY = 0;
+        orphanDialogX = 0;
+        orphanDialogY = 0;
+        saveMacroDialogX = 0;
+        saveMacroDialogY = 0;
+        searchDialogX = 0;
+        searchDialogY = 0;
         useRegex = false;
         matchCase = false;
         wholeWord = false;
@@ -247,6 +295,20 @@ public class ApplicationPreferences {
         enableLineNumbers = copyFrom.enableLineNumbers;
         configurationDialogX = copyFrom.configurationDialogX;
         configurationDialogY = copyFrom.configurationDialogY;
+        aboutDialogX = copyFrom.aboutDialogX;
+        aboutDialogY = copyFrom.aboutDialogY;
+        encodingDialogX = copyFrom.encodingDialogX;
+        encodingDialogY = copyFrom.encodingDialogY;
+        fontDialogX = copyFrom.fontDialogX;
+        fontDialogY = copyFrom.fontDialogY;
+        goToDialogX = copyFrom.goToDialogX;
+        goToDialogY = copyFrom.goToDialogY;
+        orphanDialogX = copyFrom.orphanDialogX;
+        orphanDialogY = copyFrom.orphanDialogY;
+        saveMacroDialogX = copyFrom.saveMacroDialogX;
+        saveMacroDialogY = copyFrom.saveMacroDialogY;
+        searchDialogX = copyFrom.searchDialogX;
+        searchDialogY = copyFrom.searchDialogY;
         useRegex = copyFrom.useRegex;
         matchCase = copyFrom.matchCase;
         wholeWord = copyFrom.wholeWord;
@@ -624,6 +686,202 @@ public class ApplicationPreferences {
      */
     public void setConfigurationDialogY(int configurationDialogY) {
         this.configurationDialogY = configurationDialogY;
+    }
+
+    /**
+     * @return the aboutDialogX
+     */
+    public int getAboutDialogX() {
+        return aboutDialogX;
+    }
+
+    /**
+     * @param aboutDialogX the aboutDialogX to set
+     */
+    public void setAboutDialogX(int aboutDialogX) {
+        this.aboutDialogX = aboutDialogX;
+    }
+
+    /**
+     * @return the aboutDialogY
+     */
+    public int getAboutDialogY() {
+        return aboutDialogY;
+    }
+
+    /**
+     * @param aboutDialogY the aboutDialogY to set
+     */
+    public void setAboutDialogY(int aboutDialogY) {
+        this.aboutDialogY = aboutDialogY;
+    }
+
+    /**
+     * @return the encodingDialogX
+     */
+    public int getEncodingDialogX() {
+        return encodingDialogX;
+    }
+
+    /**
+     * @param encodingDialogX the encodingDialogX to set
+     */
+    public void setEncodingDialogX(int encodingDialogX) {
+        this.encodingDialogX = encodingDialogX;
+    }
+
+    /**
+     * @return the encodingDialogY
+     */
+    public int getEncodingDialogY() {
+        return encodingDialogY;
+    }
+
+    /**
+     * @param encodingDialogY the encodingDialogY to set
+     */
+    public void setEncodingDialogY(int encodingDialogY) {
+        this.encodingDialogY = encodingDialogY;
+    }
+
+    /**
+     * @return the fontDialogX
+     */
+    public int getFontDialogX() {
+        return fontDialogX;
+    }
+
+    /**
+     * @param fontDialogX the fontDialogX to set
+     */
+    public void setFontDialogX(int fontDialogX) {
+        this.fontDialogX = fontDialogX;
+    }
+
+    /**
+     * @return the fontDialogY
+     */
+    public int getFontDialogY() {
+        return fontDialogY;
+    }
+
+    /**
+     * @param fontDialogY the fontDialogY to set
+     */
+    public void setFontDialogY(int fontDialogY) {
+        this.fontDialogY = fontDialogY;
+    }
+
+    /**
+     * @return the goToDialogX
+     */
+    public int getGoToDialogX() {
+        return goToDialogX;
+    }
+
+    /**
+     * @param goToDialogX the goToDialogX to set
+     */
+    public void setGoToDialogX(int goToDialogX) {
+        this.goToDialogX = goToDialogX;
+    }
+
+    /**
+     * @return the goToDialogY
+     */
+    public int getGoToDialogY() {
+        return goToDialogY;
+    }
+
+    /**
+     * @param goToDialogY the goToDialogY to set
+     */
+    public void setGoToDialogY(int goToDialogY) {
+        this.goToDialogY = goToDialogY;
+    }
+
+    /**
+     * @return the orphanDialogX
+     */
+    public int getOrphanDialogX() {
+        return orphanDialogX;
+    }
+
+    /**
+     * @param orphanDialogX the orphanDialogX to set
+     */
+    public void setOrphanDialogX(int orphanDialogX) {
+        this.orphanDialogX = orphanDialogX;
+    }
+
+    /**
+     * @return the orphanDialogY
+     */
+    public int getOrphanDialogY() {
+        return orphanDialogY;
+    }
+
+    /**
+     * @param orphanDialogY the orphanDialogY to set
+     */
+    public void setOrphanDialogY(int orphanDialogY) {
+        this.orphanDialogY = orphanDialogY;
+    }
+
+    /**
+     * @return the saveMacroDialogX
+     */
+    public int getSaveMacroDialogX() {
+        return saveMacroDialogX;
+    }
+
+    /**
+     * @param saveMacroDialogX the saveMacroDialogX to set
+     */
+    public void setSaveMacroDialogX(int saveMacroDialogX) {
+        this.saveMacroDialogX = saveMacroDialogX;
+    }
+
+    /**
+     * @return the saveMacroDialogY
+     */
+    public int getSaveMacroDialogY() {
+        return saveMacroDialogY;
+    }
+
+    /**
+     * @param saveMacroDialogY the saveMacroDialogY to set
+     */
+    public void setSaveMacroDialogY(int saveMacroDialogY) {
+        this.saveMacroDialogY = saveMacroDialogY;
+    }
+
+    /**
+     * @return the searchDialogX
+     */
+    public int getSearchDialogX() {
+        return searchDialogX;
+    }
+
+    /**
+     * @param searchDialogX the searchDialogX to set
+     */
+    public void setSearchDialogX(int searchDialogX) {
+        this.searchDialogX = searchDialogX;
+    }
+
+    /**
+     * @return the searchDialogY
+     */
+    public int getSearchDialogY() {
+        return searchDialogY;
+    }
+
+    /**
+     * @param searchDialogY the searchDialogY to set
+     */
+    public void setSearchDialogY(int searchDialogY) {
+        this.searchDialogY = searchDialogY;
     }
 
     /**

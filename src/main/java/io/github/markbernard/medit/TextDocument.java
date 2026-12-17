@@ -63,6 +63,7 @@ import java.util.Set;
 import java.util.Map.Entry;
 
 import javax.print.attribute.PrintRequestAttributeSet;
+import javax.swing.Action;
 import javax.swing.ImageIcon;
 import javax.swing.InputMap;
 import javax.swing.JComponent;
@@ -78,6 +79,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.Document;
+import javax.swing.text.TextAction;
 import javax.swing.text.Utilities;
 
 import org.apache.commons.io.FileUtils;
@@ -98,6 +100,7 @@ import org.fife.ui.rtextarea.TextMode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.github.markbernard.medit.action.EditAction;
 import io.github.markbernard.medit.dialog.DifferenceDialog;
 import io.github.markbernard.medit.dialog.EncodingDialog;
 import io.github.markbernard.medit.dialog.GoToDialog;
@@ -117,7 +120,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     private final transient Object fileAccessLock = new Object();
     
     private final transient MEdit mEdit;
-    private RSyntaxTextArea syntaxTextArea;
+    private MyRSyntaxTextArea syntaxTextArea;
     private RTextScrollPane textScrollPane;
     private transient LanguageInfo languageInfo;
 
@@ -156,6 +159,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         createGui();
         setLanguageInfo(DocumentFormatType.determineFormatFromFile(""));
         watchDog();
+        enableMacroActions();
     }
 
     /**
@@ -172,12 +176,12 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         createGui();
         SwingUtilities.invokeLater(() -> loadFile(file) );
         watchDog();
+        enableMacroActions();
     }
-
     
     private void createGui() {
         setLayout(new BorderLayout());
-        syntaxTextArea = new RSyntaxTextArea(20, 60);
+        syntaxTextArea = new MyRSyntaxTextArea();
         syntaxTextArea.setSyntaxEditingStyle(SyntaxConstants.SYNTAX_STYLE_NONE);
         textScrollPane = new RTextScrollPane(syntaxTextArea);
         textScrollPane.setLineNumbersEnabled(applicationPreferences.isEnableLineNumbers());
@@ -543,6 +547,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                 checkForNewerBackup(path);
                 syntaxTextArea.setText(contentBuffer.toString());
                 syntaxTextArea.setCaretPosition(0);
+                syntaxTextArea.getUndoManager().discardAllEdits();
                 dirty = false;
                 updateStatusBar(syntaxTextArea.getCaretPosition());
             } catch (FileNotFoundException e) {
@@ -619,11 +624,10 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             try {
                 FileTime backupFileTime = Files.getLastModifiedTime(backupFile.toPath());
                 if (backupFileTime.toInstant().isAfter(fileTime.toInstant())) {
-                    if (JOptionPane.showConfirmDialog(mEdit, "A newer backup version exists. Do you want to view it?\nClick Yes to view differences. Click not to delete the backup.", "New Backup Exists", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION) {
+                    if (JOptionPane.showConfirmDialog(mEdit, "A newer backup version exists. Do you want to view it?\nClick Yes to view differences. Click no to delete the backup.", "New Backup Exists", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION) {
                         loadBackupFile(backupFile);
-                    } else {
-                        backupFile.delete();
                     }
+                    backupFile.delete();
                 }
             } catch (IOException e) {
                 LOGGER.error("Could not get file time for " + backupFile.getAbsolutePath(), e);
@@ -636,6 +640,10 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             StringBuilder backupContent = new StringBuilder(loadFileContents(in));
             DifferenceDialog differenceDialog = new DifferenceDialog(mEdit.getParentFrame(), contentBuffer.toString(), backupContent.toString());
             differenceDialog.setVisible(true);
+            if (!differenceDialog.isKeepOriginal()) {
+                contentBuffer.setLength(0);
+                contentBuffer.append(backupContent.toString());
+            }
         } catch (IOException e) {
             LOGGER.warn("Could not load backup file: " + backupFile.getAbsolutePath(), e);
         }
@@ -764,11 +772,13 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             parentMap = targetMap.getParent();
         }
         
-        targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_H, InputEvent.CTRL_DOWN_MASK));
-        targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_X, InputEvent.CTRL_DOWN_MASK));
-        targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_C, InputEvent.CTRL_DOWN_MASK));
-        targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK));
         targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_A, InputEvent.CTRL_DOWN_MASK));
+        targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_C, InputEvent.CTRL_DOWN_MASK));
+        targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK));
+        targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_H, InputEvent.CTRL_DOWN_MASK));
+        targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_K, InputEvent.CTRL_DOWN_MASK));
+        targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK));
+        targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_X, InputEvent.CTRL_DOWN_MASK));
         targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_SLASH, InputEvent.CTRL_DOWN_MASK));
         targetMap.remove(KeyStroke.getKeyStroke(KeyEvent.VK_INSERT, 0));
     }
@@ -1078,6 +1088,22 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         return dirty;
     }
 
+    /**
+     * 
+     */
+    public void playbackLastMacro() {
+        syntaxTextArea.playbackLastMacro();
+    }
+
+    private void enableMacroActions() {
+        EditAction.FindNextInAreaAction findNextInAreaAction = new EditAction.FindNextInAreaAction(mEdit);
+        syntaxTextArea.getActionMap().put(findNextInAreaAction.getMacroID(), findNextInAreaAction);
+
+        // 2. Bind a shortcut (e.g., Ctrl+G) in the InputMap
+        KeyStroke keyStroke = KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK);
+        syntaxTextArea.getInputMap().put(keyStroke, findNextInAreaAction.getMacroID());
+    }
+
     @Override
     public void keyPressed(KeyEvent e) {
         int keyCode = e.getKeyCode();
@@ -1146,5 +1172,25 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     
     enum DirtyStatus {
         SAVE_FILE, DONT_SAVE_FILE, CANCEL_ACTION;
+    }
+    
+    class MyRSyntaxTextArea extends RSyntaxTextArea {
+        private static final long serialVersionUID = 6337584329571047798L;
+        
+        private final Action[] customActions;
+        
+        public MyRSyntaxTextArea() {
+            customActions = new Action[]{new EditAction.FindNextInAreaAction(mEdit)};
+        }
+        
+        @Override
+        public Action[] getActions() {
+            Action[] parentActions = super.getActions();
+            if (parentActions == null || customActions == null) {
+                return parentActions;
+            } else {
+                return TextAction.augmentList(parentActions, customActions);
+            }
+        }
     }
 }

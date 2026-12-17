@@ -34,6 +34,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 
+import io.github.markbernard.medit.ApplicationPreferences;
+
 /**
  * @author Mark Bernard
  *
@@ -41,6 +43,7 @@ import javax.swing.JRadioButton;
 public class EncodingDialog extends BasicDialog {
     private static final long serialVersionUID = 8540171150229302594L;
     
+    private final ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
     private final JButton okButton;
     private boolean encodingSelected;
     private transient Charset selectedCharset;
@@ -52,6 +55,7 @@ public class EncodingDialog extends BasicDialog {
     public EncodingDialog(Frame owner, Charset charset) {
         super(owner, "Select Encoding", true);
         
+        setLocation(applicationPreferences.getEncodingDialogX(), applicationPreferences.getEncodingDialogY());
         encodingSelected = false;
         
         setLayout(new BorderLayout());
@@ -102,17 +106,17 @@ public class EncodingDialog extends BasicDialog {
         okButton.setEnabled(enableOkButton);
         okButton.addActionListener((ActionEvent e) -> {
             encodingSelected = true;
-            setVisible(false);
+            exit();
         });
         JButton cancelButton = new JButton("Cancel");
         buttonPanel.add(cancelButton);
         addEscapeToActionMap(cancelButton);
         cancelButton.addActionListener((ActionEvent e) -> {
             encodingSelected = false;
-            setVisible(false);
+            exit();
         });
         
-        centerDialog();
+        setResizable(false);
         pack();
     }
     
@@ -157,8 +161,15 @@ public class EncodingDialog extends BasicDialog {
         return selectedCharset;
     }
 
+    private void exit() {
+        applicationPreferences.setEncodingDialogX(getX());
+        applicationPreferences.setEncodingDialogY(getY());
+        setVisible(false);
+    }
+
     @Override
     protected void userExit() {
         encodingSelected = false;
+        exit();
     }
 }

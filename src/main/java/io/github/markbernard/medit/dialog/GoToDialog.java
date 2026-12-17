@@ -32,12 +32,15 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
+import io.github.markbernard.medit.ApplicationPreferences;
+
 /**
  * @author Mark Bernard
  */
 public class GoToDialog extends BasicDialog {
     private static final long serialVersionUID = -6782369683523682953L;
     
+    private final ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
     private final JTextField lineNumberText;
     private boolean performGoto = false;
 
@@ -48,6 +51,7 @@ public class GoToDialog extends BasicDialog {
      */
     public GoToDialog(JFrame frame) {
         super(frame, "Go To Line", true);
+        setLocation(applicationPreferences.getGoToDialogX(), applicationPreferences.getGoToDialogY());
         setLayout(new BorderLayout());
         JPanel mainPanel = new JPanel(new BorderLayout());
         add(mainPanel, BorderLayout.CENTER);
@@ -84,12 +88,12 @@ public class GoToDialog extends BasicDialog {
         
         goToButton.addActionListener((ActionEvent e) -> {
             performGoto = true;
-            setVisible(false);
+            exit();
         });
         
         cancelButton.addActionListener((ActionEvent e) -> {
             performGoto = false;
-            setVisible(false);
+            exit();
         });
     }
     
@@ -97,9 +101,8 @@ public class GoToDialog extends BasicDialog {
      * @return true if the user clicked Go To, false if the user clicked cancel;
      */
     public boolean showDialog() {
-        pack();
-        centerDialog();
         setResizable(false);
+        pack();
         setVisible(true);
         dispose();
         
@@ -115,8 +118,15 @@ public class GoToDialog extends BasicDialog {
                     lineNumberText.getText());
     }
 
+    private void exit() {
+        applicationPreferences.setGoToDialogX(getX());
+        applicationPreferences.setGoToDialogY(getY());
+        setVisible(false);
+    }
+
     @Override
     protected void userExit() {
         performGoto = false;
+        exit();
     }
 }

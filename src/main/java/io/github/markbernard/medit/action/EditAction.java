@@ -28,6 +28,8 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextAreaEditorKit;
+import org.fife.ui.rtextarea.RTextArea;
+import org.fife.ui.rtextarea.RecordableTextAction;
 
 import io.github.markbernard.medit.dialog.SearchDialog;
 import io.github.markbernard.medit.IconGenerator;
@@ -285,6 +287,46 @@ public class EditAction extends AbstractAction {
         }
     }
 
+    /**
+     * Second action required for find next to allow it to be recorded in
+     * a macro on the RSyntaxTextArea
+     * 
+     * @author Mark Bernard
+     */
+    public static class FindNextInAreaAction extends RecordableTextAction {
+        private static final long serialVersionUID = 1215020210624036643L;
+        private static final String MACRO_ID = "Custom.FindNext";
+        
+        private final transient MEdit mEdit;
+
+        /**
+         * Set up values appropriate to the Find Next menu item.
+         * 
+         * @param mEdit 
+         * @param searchDialog 
+         */
+        public FindNextInAreaAction(MEdit mEdit) {
+            super("Find Next");
+            this.mEdit = mEdit;
+            putValue(MNEMONIC_KEY, KeyEvent.VK_N);
+            putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK));
+            putValue(NAME, "Find Next");
+            putValue(SMALL_ICON, new IconGenerator("/icons/FindNextSmall.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/FindNext.png").loadIcon());
+            SwingUtilities.invokeLater(() -> putValue(ACCELERATOR_KEY, null) );
+        }
+
+        @Override
+        public void actionPerformedImpl(ActionEvent e, RTextArea textArea) {
+            mEdit.findNext();
+        }
+
+        @Override
+        public String getMacroID() {
+            return MACRO_ID;
+        }
+    }
+    
     /**
      * Actions for the Edit > Replace menu item.
      * 

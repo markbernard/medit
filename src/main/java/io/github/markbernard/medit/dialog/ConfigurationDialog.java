@@ -109,8 +109,8 @@ public class ConfigurationDialog extends BasicDialog {
             enableLineNumbersCheckbox.setSelected(applicationPreferences.isEnableLineNumbers());
         });
 
-        pack();
         setResizable(false);
+        pack();
     }
 
     @Override

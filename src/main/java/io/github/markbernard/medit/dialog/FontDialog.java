@@ -47,6 +47,8 @@ import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.text.Document;
 
+import io.github.markbernard.medit.ApplicationPreferences;
+
 /**
  * Dialog to allow the user to select the font they want.
  * 
@@ -57,6 +59,8 @@ public class FontDialog extends BasicDialog {
     private static final String[] STYLES = {"Plain", "Bold", "Italic", "Bold Italic"};
     private static final String[] SIZES = {"8", "9", "10", "11", "12", "14", "16", "18", "20", "22", "24", "26", "28", "36", "48", "72"};
     
+    private final ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
+
     private final JList<String> fontFamilyList;
     private final JList<String> fontStyleList;
     private final JList<String> fontSizeList;
@@ -82,8 +86,8 @@ public class FontDialog extends BasicDialog {
      */
     public FontDialog(JFrame owner, Font currentFont) {
         super(owner, "Font", true);
+        setLocation(applicationPreferences.getFontDialogX(), applicationPreferences.getFontDialogY());
         cancelled = true;
-        setResizable(false);
         setLayout(new BorderLayout());
         JPanel mainPanel = new JPanel(new BorderLayout());
         add(mainPanel, BorderLayout.CENTER);
@@ -166,7 +170,7 @@ public class FontDialog extends BasicDialog {
         buttonInputPanel.add(cancelButton);
         addEscapeToActionMap(cancelButton);
         
-        centerDialog();
+        setResizable(false);
         pack();
         fontFamilyList.setSelectedValue(currentFontFamily, true);
         fontStyleList.setSelectedValue(STYLES[currentFontStyle], true);
@@ -174,12 +178,12 @@ public class FontDialog extends BasicDialog {
         
         okButton.addActionListener((ActionEvent e) -> {
             cancelled = false;
-            setVisible(false);
+            exit();
         });
         
         cancelButton.addActionListener((ActionEvent e) -> {
             cancelled = true;
-            setVisible(false);
+            exit();
         });
         
         addListEvents();
@@ -421,9 +425,16 @@ public class FontDialog extends BasicDialog {
         return !cancelled;
     }
     
+    private void exit() {
+        applicationPreferences.setFontDialogX(getX());
+        applicationPreferences.setFontDialogY(getY());
+        setVisible(false);
+    }
+
     @Override
     protected void userExit() {
         cancelled = true;
+        exit();
     }
     
     /**

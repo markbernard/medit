@@ -20,7 +20,6 @@
 package io.github.markbernard.medit.dialog;
 
 import java.awt.Frame;
-import java.awt.Window;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
@@ -60,21 +59,6 @@ public abstract class BasicDialog extends JDialog implements WindowListener {
             .put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "Cancel");
     }
 
-    protected void centerDialog() {
-        Window frameOwner = getOwner();
-
-        int width = getWidth();
-        int height = getHeight();
-        if (width <= 0) {
-            width = 350;
-        }
-        if (height <= 0) {
-            height = 130;
-        }
-        setLocation(frameOwner.getX() + (frameOwner.getWidth() - width) / 2,
-                frameOwner.getY() + (frameOwner.getHeight() - height) / 2);
-    }
-    
     protected String loadTextFromResource(String ref) {
         String result = "";
         

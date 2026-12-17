@@ -18,6 +18,8 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 
+import io.github.markbernard.medit.ApplicationPreferences;
+
 /**
  * 
  * @author Mark Bernard
@@ -25,6 +27,7 @@ import javax.swing.JScrollPane;
 public class OrphanDialog extends BasicDialog {
     private static final long serialVersionUID = 2663826205800015772L;
     
+    private final ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
     private List<String> selectedOrphans;
     private final JList<String> list;
 
@@ -35,6 +38,7 @@ public class OrphanDialog extends BasicDialog {
     public OrphanDialog(JFrame frame, List<String> foundOrphans) {
         super(frame, "Orphans Found", true);
         selectedOrphans = new ArrayList<>();
+        setLocation(applicationPreferences.getOrphanDialogX(), applicationPreferences.getOrphanDialogY());
         setLayout(new BorderLayout());
         JPanel labelContainerPanel = new JPanel(new GridLayout(0, 1));
         add(labelContainerPanel, BorderLayout.NORTH);
@@ -78,6 +82,7 @@ public class OrphanDialog extends BasicDialog {
             exit();
         });
         
+        setResizable(false);
         pack();
     }
     
@@ -94,6 +99,8 @@ public class OrphanDialog extends BasicDialog {
     }
 
     private void exit() {
+        applicationPreferences.setOrphanDialogX(getX());
+        applicationPreferences.setOrphanDialogY(getY());
         setVisible(false);
     }
     

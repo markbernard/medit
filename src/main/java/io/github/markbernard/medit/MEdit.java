@@ -40,9 +40,18 @@ import java.awt.event.WindowListener;
 import java.awt.print.PrinterJob;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Reader;
+import java.io.Writer;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -72,6 +81,9 @@ import javax.swing.border.EtchedBorder;
 import javax.swing.event.ChangeEvent;
 
 import org.apache.jorphan.gui.MenuScroller;
+import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
+import org.fife.ui.rtextarea.Macro;
+import org.fife.ui.rtextarea.RTextArea;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -80,9 +92,11 @@ import io.github.markbernard.medit.action.EditAction;
 import io.github.markbernard.medit.action.FileAction;
 import io.github.markbernard.medit.action.HelpAction;
 import io.github.markbernard.medit.action.PreferencesAction;
+import io.github.markbernard.medit.action.ToolsAction;
 import io.github.markbernard.medit.dialog.AboutDialog;
 import io.github.markbernard.medit.dialog.ConfigurationDialog;
 import io.github.markbernard.medit.dialog.OrphanDialog;
+import io.github.markbernard.medit.dialog.SaveMacroDialog;
 import io.github.markbernard.medit.dialog.SearchDialog;
 import io.github.markbernard.medit.dialog.ThemeDialog;
 
@@ -96,6 +110,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     private static final String APPLICATION_TITLE = "JEdit";
     private static final Logger LOGGER = LoggerFactory.getLogger(MEdit.class);
     private static final Object TAB_LOCK = new Object();
+    private static final int SERVER_PORT = 54321;
 
     private boolean insertPressed = false;
     private final JFrame parent;
@@ -104,7 +119,13 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     private JMenu fileRecentDocuments;
     private JMenuItem editUndoMenuItem;
     private JMenuItem editRedoMenuItem;
-    private final JPanel editorPanel;
+    private JMenuItem beginRecordMacro;
+    private JMenuItem endRecordMacro;
+    private JMenuItem playbackMacro;
+    private JMenuItem saveMacro;
+    private JMenu listMacros;
+    private EditAction.FindNextInAreaAction findNextAction;
+    private JPanel editorPanel;
     private JTabbedPane tabbedPane;
     private JLabel positionLabel;
     private JLabel capsLockLabel;
@@ -112,6 +133,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     private JLabel readOnlyLabel;
     private JLabel encodingLabel;
     private JLabel languageLabel;
+    private JLabel macroRecordLabel;
     private JLabel filePathLabel;
     private JCheckBoxMenuItem formatWordWrap;
     private String findTerm;
@@ -124,15 +146,19 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     private int newDocumentCounter;
     private transient PrintRequestAttributeSet printRequestAttributeSet;
     private boolean closeTabKeyPressed;
+    private ServerSocket serverSocket;
     
-    private final transient ApplicationPreferences applicationPreferences;
+    private transient ApplicationPreferences applicationPreferences;
     
     /**
      * @param parent 
      * @param args 
      */
-    public MEdit(JFrame parent, String... args) {
+    public MEdit(JFrame parent) {
         this.parent = parent;
+    }
+    
+    private void initGui(String... args) {
         closeTabKeyPressed = false;
         setLayout(new BorderLayout());
         parent.add(this, BorderLayout.CENTER);
@@ -248,7 +274,8 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         editMenu.addSeparator();
         JMenuItem editFindMenuItem = new JMenuItem(new EditAction.FindAction(this));
         editMenu.add(editFindMenuItem);
-        JMenuItem editFindNextMenuItem = new JMenuItem(new EditAction.FindNextAction(this, null));
+        findNextAction = new EditAction.FindNextInAreaAction(this);
+        JMenuItem editFindNextMenuItem = new JMenuItem(findNextAction);
         editMenu.add(editFindNextMenuItem);
         JMenuItem editReplaceMenuItem = new JMenuItem(new EditAction.ReplaceAction(this));
         editMenu.add(editReplaceMenuItem);
@@ -264,7 +291,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         editMenu.add(lowercaseMenuItem);
         JMenuItem toggleCommentMenuItem = new JMenuItem(new EditAction.ToggleCommentAction());
         editMenu.add(toggleCommentMenuItem);
-
+        
         JMenu documentMenu = new JMenu(new DocumentAction());
         bar.add(documentMenu);
         formatWordWrap = new JCheckBoxMenuItem(DocumentAction.WordWrapAction.getInstance(this));
@@ -293,10 +320,59 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         JMenuItem styleMenuItem = new JMenuItem(new PreferencesAction.StylesAction(this));
         preferencesMenu.add(styleMenuItem);
 
+        JMenu toolsMenu = new JMenu(new ToolsAction());
+        bar.add(toolsMenu);
+        beginRecordMacro = new JMenuItem(new ToolsAction.BeginRecordMacroAction(this));
+        toolsMenu.add(beginRecordMacro);
+        endRecordMacro = new JMenuItem(new ToolsAction.EndRecordMacroAction(this));
+        toolsMenu.add(endRecordMacro);
+        endRecordMacro.setEnabled(false);
+        playbackMacro = new JMenuItem(new ToolsAction.PlaybackMacroAction(this));
+        toolsMenu.add(playbackMacro);
+        playbackMacro.setEnabled(false);
+        saveMacro = new JMenuItem(new ToolsAction.SaveMacroAction(this));
+        toolsMenu.add(saveMacro);
+        saveMacro.setEnabled(false);
+        toolsMenu.addSeparator();
+        addAvailableMacros(toolsMenu);
+
         JMenu helpMenu = new JMenu(new HelpAction());
         bar.add(helpMenu);
         JMenuItem helpAboutMenuItem = new JMenuItem(new HelpAction.AboutAction(this));
         helpMenu.add(helpAboutMenuItem);
+    }
+    
+    private void addAvailableMacros(JMenu toolsMenu) {
+        listMacros = new JMenu(new ToolsAction.ListMacroAction());
+        toolsMenu.add(listMacros);
+        updateMacroList();
+    }
+    
+    private void updateMacroList() {
+        listMacros.removeAll();
+        File[] macroFileList = applicationPreferences.macroPath.listFiles((File pathname) -> {
+            return pathname.getName().endsWith(".xml");
+        });
+        if (macroFileList.length > 0) {
+            int item = 0;
+            for (File macroFile : macroFileList) {
+                 String name = macroFile.getName();
+                 int index = name.indexOf(".xml");
+                 if (index > -1) {
+                     name = name.substring(0, index);
+                 }
+                 listMacros.add(new JMenuItem(new ToolsAction.RunSavedMacroAction(item, name, this)));
+                 if (item > 7) {
+                     item = -1;
+                 } else if (item != -1) {
+                     item++;
+                 }
+            }
+        } else {
+            JMenuItem emptyItem = new JMenuItem("(" + Translations.getString("JEdit.updateRecentDocuments.empty") + ")");
+            listMacros.add(emptyItem);
+            emptyItem.setEnabled(false);
+        }
     }
     
     private void setupCtrlTab(JTabbedPane tabbedPane) {
@@ -476,6 +552,13 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         languagePanel.add(languageLabel, BorderLayout.WEST);
         languageLabel.setFont(statusBarFont);
 
+        JPanel macroRecordPanel = new JPanel(new BorderLayout());
+        statusBarPanel.add(macroRecordPanel);
+        setStausBorder(macroRecordPanel);
+        macroRecordLabel = new JLabel("");
+        macroRecordPanel.add(macroRecordLabel, BorderLayout.WEST);
+        macroRecordLabel.setFont(statusBarFont);
+
         JPanel filePathPanel = new JPanel(new BorderLayout());
         mainStatusBarPanel.add(filePathPanel, BorderLayout.CENTER);
         setStausBorder(filePathPanel);
@@ -503,12 +586,15 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
                 editUndoMenuItem.setEnabled(currentDocument.canUndo());
                 editRedoMenuItem.setEnabled(currentDocument.canRedo());
                 insertMode = currentDocument.isInsertMode();
-                updateCursorLocation(position);
+                if (position != null) {
+                    updateCursorLocation(position);
+                }
                 updateCapsLock();
                 updateInsertMode();
                 updateReadOnly();
                 updateEncoding();
                 updateLanguage();
+                updateMacroRecord();
                 updateFilePath();
             }
         });
@@ -516,6 +602,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     
     private void updateCursorLocation(String position) {
         positionLabel.setText(position);
+        positionLabel.setToolTipText("Cursor is located at " + position);
     }
     
     private void updateCapsLock() {
@@ -533,9 +620,11 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         if (insertMode) {
             insertLabel.setForeground(Color.LIGHT_GRAY);
             insertLabel.setText(Translations.getString("JEdit.updateInsertMode.ins"));
+            insertLabel.setToolTipText("Using insert mode.");
         } else {
             insertLabel.setForeground(Color.BLACK);
             insertLabel.setText(Translations.getString("JEdit.updateInsertMode.ovr"));
+            insertLabel.setToolTipText("Using overwrite mode.");
         }
     }
 
@@ -543,21 +632,36 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         if (currentDocument.isReadOnly()) {
             readOnlyLabel.setForeground(Color.BLACK);
             readOnlyLabel.setText(Translations.getString("JEdit.updateReadOnly.readonly"));
+            readOnlyLabel.setToolTipText("Document is read only. Edits cannot be saved.");
         } else {
             readOnlyLabel.setForeground(Color.LIGHT_GRAY);
             readOnlyLabel.setText(Translations.getString("JEdit.updateReadOnly.readwrite"));
+            readOnlyLabel.setToolTipText("Document is read/write. Edits can be saved.");
         }
     }
     
     private void updateEncoding() {
         if (currentDocument != null && currentDocument.getCharset() != null) {
             encodingLabel.setText(currentDocument.getCharset().displayName());
+            encodingLabel.setToolTipText("File encoding is " + currentDocument.getCharset().displayName());
         }
     }
     
     private void updateLanguage() {
         if (currentDocument != null && currentDocument.getLanguageInfo() != null) {
             languageLabel.setText(currentDocument.getLanguageInfo().getName());
+            languageLabel.setToolTipText("Detected language of the document.");
+        }
+    }
+
+    private void updateMacroRecord() {
+        macroRecordLabel.setText(RTextArea.isRecordingMacro() ? "REC" : "OFF");
+        if (RTextArea.isRecordingMacro()) {
+            macroRecordLabel.setForeground(Color.RED);
+            macroRecordLabel.setToolTipText("A macro is currently recording.");
+        } else {
+            macroRecordLabel.setForeground(Color.BLACK);
+            macroRecordLabel.setToolTipText("The macro recorder is off.");
         }
     }
 
@@ -765,7 +869,12 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
      * @param filePath
      */
     public void openRecentDocument(String filePath) {
+        loadFile(new File(filePath));
+    }
+    
+    private boolean isDocumentOpen(String filePath) {
         boolean found = false;
+
         if (tabbedPane.getTabCount() > 0) {
             for (int i=0;i<tabbedPane.getTabCount();i++) {
                 TextDocument doc = (TextDocument) tabbedPane.getComponentAt(i);
@@ -777,9 +886,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
             }
         }
         
-        if (!found) {
-            loadFile(new File(filePath));
-        }
+        return found;
     }
 
     /**
@@ -798,17 +905,19 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     }
     
     private void loadFile(File selectedFile) {
-        boolean removeInitialNewDoc = false;
-        if (tabbedPane.getTabCount() == 1 && Pattern.matches("new \\d+", currentDocument.getTitle()) && !currentDocument.isDirty()) {
-            removeInitialNewDoc = true;
-        }
-        TextDocument doc = new TextDocument(this, selectedFile);
-        addDocumentToTabs(doc);
-        applicationPreferences.setCurrentFilePath(doc.getFilePath());
-        applicationPreferences.addDocument(doc.getFullFilePath());
-        updateRecentDocuments();
-        if (removeInitialNewDoc) {
-            tabbedPane.removeTabAt(0);
+        if (!isDocumentOpen(selectedFile.getAbsolutePath().replace("\\", "/"))) {
+            boolean removeInitialNewDoc = false;
+            if (tabbedPane.getTabCount() == 1 && Pattern.matches("new \\d+", currentDocument.getTitle()) && !currentDocument.isDirty()) {
+                removeInitialNewDoc = true;
+            }
+            TextDocument doc = new TextDocument(this, selectedFile);
+            addDocumentToTabs(doc);
+            applicationPreferences.setCurrentFilePath(doc.getFilePath());
+            applicationPreferences.addDocument(doc.getFullFilePath());
+            updateRecentDocuments();
+            if (removeInitialNewDoc) {
+                tabbedPane.removeTabAt(0);
+            }
         }
     }
     
@@ -1004,6 +1113,87 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
             });
         }
     }
+
+    /**
+     * 
+     */
+    public void beginRecordMacro() {
+        SwingUtilities.invokeLater(() -> {
+            beginRecordMacro.setEnabled(false);
+            endRecordMacro.setEnabled(true);
+            playbackMacro.setEnabled(false);
+            RTextArea.beginRecordingMacro();
+            updateStatusBar(null);
+        });
+    }
+
+    /**
+     * 
+     */
+    public void endRecordMacro() {
+        SwingUtilities.invokeLater(() -> {
+            RTextArea.endRecordingMacro();
+            beginRecordMacro.setEnabled(true);
+            endRecordMacro.setEnabled(false);
+            playbackMacro.setEnabled(true);
+            saveMacro.setEnabled(true);
+            updateStatusBar(null);
+        });
+    }
+    
+    /**
+     * 
+     */
+    public void playbackCurrentMacro() {
+        SwingUtilities.invokeLater(currentDocument::playbackLastMacro);
+    }
+    
+    /**
+     * 
+     */
+    public void saveCurrentMacro() {
+        SaveMacroDialog dialog = new SaveMacroDialog(getParentFrame());
+        dialog.setVisible(true);
+        if (dialog.isSave()) {
+            Macro macro = RTextArea.getCurrentMacro();
+            macro.setName(dialog.getName());
+            File macroFile = applicationPreferences.macroPath.toPath().resolve(macro.getName() + ".xml").toFile();
+            try {
+                macro.saveToFile(macroFile);
+                updateMacroList();
+            } catch (IOException e) {
+                LOGGER.error("Could not save macro to " + macroFile.getAbsolutePath(), e);
+            }
+        }
+    }
+    
+    /**
+     * @param name
+     */
+    public void runMacro(String name) {
+        try {
+            Macro macro = new Macro(applicationPreferences.macroPath.toPath().resolve(name + ".xml").toFile());
+            RSyntaxTextArea.loadMacro(macro);
+            playbackCurrentMacro();
+        } catch (IOException e) {
+            LOGGER.error("Could not load macro: " + name, e);
+        }
+    }
+
+//    /**
+//     * @param syntaxTextArea
+//     */
+//    public void enableMacroActions(RSyntaxTextArea syntaxTextArea) {
+//        addMacroAction(syntaxTextArea, findNextAction);
+//    }
+//    
+//    private void addMacroAction(RSyntaxTextArea syntaxTextArea, RecordableTextAction recordableTextAction) {
+//        syntaxTextArea.getActionMap().put(recordableTextAction.getMacroID(), recordableTextAction);
+//        KeyStroke ks = recordableTextAction.getAccelerator();
+//        if (ks != null) {
+//            syntaxTextArea.getInputMap().put(ks, recordableTextAction.getMacroID());
+//        }
+//    }
     
     /**
      * Exit while saving prefrenecs and checking if save is required.
@@ -1018,8 +1208,65 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         }
         
         if (doExit) {
+            try { serverSocket.close(); } catch (IOException e) {}
             applicationPreferences.savePrefs(parent);
             System.exit(0);
+        }
+    }
+    
+    private void startServer() throws IOException {
+        serverSocket = new ServerSocket(SERVER_PORT);
+        
+        new Thread(() -> {
+            Socket socket = null;
+            Reader in = null;
+            try {
+                while (!serverSocket.isClosed()) {
+                    socket = serverSocket.accept();
+                    in = new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8);
+                    char[] buffer = new char[65536];
+                    int read = -1;
+                    StringBuilder content = new StringBuilder();
+                    while ((read = in.read(buffer)) > -1) {
+                        content.append(buffer, 0, read);
+                    }
+                    in.close();
+                    socket.close();
+                    String[] files = content.toString().split(",");
+                    for (String arg : files) {
+                        loadFile(new File(arg));
+                    }
+                }
+            } catch (IOException e) {
+                LOGGER.error("Server has failed.", e);
+            } finally {
+                if (in != null) { try { in.close(); } catch (IOException e) {} }
+                if (socket != null) { try { socket.close(); } catch (IOException e) {} }
+                try { serverSocket.close(); } catch (IOException e) {}
+            }
+        }, "Server").start();
+    }
+    
+    private void sendFiles(String... args) {
+        Writer out = null;
+        try (Socket socket = new Socket(InetAddress.getLocalHost(), SERVER_PORT)) {
+            StringBuilder builder = new StringBuilder();
+            boolean first = true;
+            for (String arg : args) {
+                if (!first) {
+                    builder.append(",");
+                } else {
+                    first = false;
+                }
+                builder.append(arg.replace("\\", "/"));
+            }
+            out = new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8);
+            out.write(builder.toString());
+            out.close();
+        } catch (IOException e) {
+            LOGGER.error("Could not connect to send selected files {}", args, e);
+        } finally {
+            try { out.close(); } catch (IOException e) {}
         }
     }
     
@@ -1128,7 +1375,17 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
             // System look and feel is always present.
         }
         JFrame f = new JFrame(MEdit.APPLICATION_TITLE);
-        new MEdit(f, args);
-        SwingUtilities.invokeLater(() -> f.setVisible(true));
+        MEdit mEdit = new MEdit(f);
+        try {
+            mEdit.startServer();
+            mEdit.initGui(args);
+            SwingUtilities.invokeLater(() -> f.setVisible(true));
+        } catch (IOException e) {
+            LOGGER.warn("Instance already running.", e);
+            if (args.length > 0) {
+                LOGGER.info("Sending files...\n" + Arrays.asList(args));
+                mEdit.sendFiles(args);
+            }
+        }
     }
 }

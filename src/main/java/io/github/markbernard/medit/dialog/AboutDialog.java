@@ -36,6 +36,8 @@ import javax.swing.event.HyperlinkEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.github.markbernard.medit.ApplicationPreferences;
+
 /**
  * @author Mark Bernard
  *
@@ -44,11 +46,14 @@ public class AboutDialog extends BasicDialog {
     private static final Logger LOGGER = LoggerFactory.getLogger(AboutDialog.class);
     private static final long serialVersionUID = -7298025013614141428L;
 
+    private final ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
+
     /**
      * @param owner
      */
     public AboutDialog(Frame owner) {
         super(owner, "About JEdit", true);
+        setLocation(applicationPreferences.getAboutDialogX(), applicationPreferences.getAboutDialogX());
         JPanel mainPanel = new JPanel(new BorderLayout(5, 5));
         add(mainPanel, BorderLayout.CENTER);
         mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 5, 10, 5));
@@ -89,13 +94,18 @@ public class AboutDialog extends BasicDialog {
         });
 
         addEscapeToActionMap(okButton);
-        pack();
-        centerDialog();
         setResizable(false);
+        pack();
+    }
+
+    private void exit() {
+        applicationPreferences.setAboutDialogX(getX());
+        applicationPreferences.setAboutDialogY(getY());
+        setVisible(false);
     }
 
     @Override
     protected void userExit() {
-        //No effect when user clicks 'X'
+        exit();
     }
 }

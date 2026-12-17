@@ -74,6 +74,7 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
         super(frame, (replace ? "Replace" : "Find"), false);
         this.mEdit = mEdit;
         this.replace = replace;
+        setLocation(applicationPreferences.getSearchDialogX(), applicationPreferences.getSearchDialogY());
         setLayout(new BorderLayout());
         JPanel mainPanel = new JPanel(new BorderLayout());
         add(mainPanel, BorderLayout.CENTER);
@@ -179,7 +180,6 @@ public class SearchDialog extends BasicDialog implements DocumentListener {
         setResizable(false);
         pack();
         findField.requestFocusInWindow();
-        centerDialog();
         findField.getDocument().addDocumentListener(this);
     }
 
