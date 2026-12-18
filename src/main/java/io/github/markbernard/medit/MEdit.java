@@ -1180,21 +1180,6 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         }
     }
 
-//    /**
-//     * @param syntaxTextArea
-//     */
-//    public void enableMacroActions(RSyntaxTextArea syntaxTextArea) {
-//        addMacroAction(syntaxTextArea, findNextAction);
-//    }
-//    
-//    private void addMacroAction(RSyntaxTextArea syntaxTextArea, RecordableTextAction recordableTextAction) {
-//        syntaxTextArea.getActionMap().put(recordableTextAction.getMacroID(), recordableTextAction);
-//        KeyStroke ks = recordableTextAction.getAccelerator();
-//        if (ks != null) {
-//            syntaxTextArea.getInputMap().put(ks, recordableTextAction.getMacroID());
-//        }
-//    }
-    
     /**
      * Exit while saving prefrenecs and checking if save is required.
      */
