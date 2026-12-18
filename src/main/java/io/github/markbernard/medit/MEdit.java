@@ -1262,15 +1262,18 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     private void sendFiles(String... args) {
         Writer out = null;
         try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), SERVER_PORT)) {
-            StringBuilder builder = new StringBuilder("{" + args.length + "}");
+            int size = args.length;
+            StringBuilder builder = new StringBuilder("{" + size + "}");
             boolean first = true;
-            for (String arg : args) {
-                if (!first) {
-                    builder.append(",");
-                } else {
-                    first = false;
+            if (size > 0) {
+                for (String arg : args) {
+                    if (!first) {
+                        builder.append(",");
+                    } else {
+                        first = false;
+                    }
+                    builder.append(arg.replace("\\", "/"));
                 }
-                builder.append(arg.replace("\\", "/"));
             }
             out = new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8);
             out.write(builder.toString());
@@ -1394,10 +1397,8 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
             SwingUtilities.invokeLater(() -> f.setVisible(true));
         } catch (IOException e) {
             LOGGER.warn("Instance already running.", e);
-            if (args.length > 0) {
-                LOGGER.info("Sending files...\n" + Arrays.asList(args));
-                mEdit.sendFiles(args);
-            }
+            LOGGER.info("Sending files...\n" + Arrays.asList(args));
+            mEdit.sendFiles(args);
         }
     }
 }
