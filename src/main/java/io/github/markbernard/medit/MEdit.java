@@ -24,6 +24,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Frame;
 import java.awt.GraphicsEnvironment;
 import java.awt.KeyboardFocusManager;
 import java.awt.Toolkit;
@@ -55,6 +56,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.print.attribute.HashPrintRequestAttributeSet;
@@ -1200,7 +1202,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     }
     
     private void startServer() throws IOException {
-        serverSocket = new ServerSocket(SERVER_PORT);
+        serverSocket = new ServerSocket(SERVER_PORT, 0, InetAddress.getLoopbackAddress());
         
         new Thread(() -> {
             Socket socket = null;
@@ -1217,10 +1219,35 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
                     }
                     in.close();
                     socket.close();
-                    String[] files = content.toString().split(",");
-                    for (String arg : files) {
-                        loadFile(new File(arg));
+                    String fileList = content.toString();
+                    int count = 0;
+                    //Count is not needed. It is used to send a zero so the app can be focused.
+                    Pattern p = Pattern.compile("^(\\{(\\d+)\\})");
+                    Matcher m = p.matcher(fileList);
+                    if (m.find()) {
+                        String wholePart = m.group(1);
+                        count = Integer.parseInt(m.group(2));
+                        fileList = fileList.substring(wholePart.length());
                     }
+                    if (count > 0) {
+                        String[] files = fileList.split(",");
+                        for (String arg : files) {
+                            loadFile(new File(arg));
+                        }
+                    }
+                    SwingUtilities.invokeLater(() -> {
+                        if (!parent.isVisible()) {
+                            parent.setVisible(true);
+                        }
+                        int state = parent.getExtendedState();
+                        if ((state & Frame.ICONIFIED) != 0) {
+                            parent.setExtendedState(state & ~Frame.ICONIFIED);
+                        }
+                        parent.setAlwaysOnTop(true);
+                        parent.toFront();
+                        parent.requestFocus();
+                        parent.setAlwaysOnTop(false);                        
+                    });
                 }
             } catch (IOException e) {
                 LOGGER.error("Server has failed.", e);
@@ -1234,8 +1261,8 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     
     private void sendFiles(String... args) {
         Writer out = null;
-        try (Socket socket = new Socket(InetAddress.getLocalHost(), SERVER_PORT)) {
-            StringBuilder builder = new StringBuilder();
+        try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), SERVER_PORT)) {
+            StringBuilder builder = new StringBuilder("{" + args.length + "}");
             boolean first = true;
             for (String arg : args) {
                 if (!first) {
