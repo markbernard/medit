@@ -102,6 +102,8 @@ import io.github.markbernard.medit.dialog.SaveMacroDialog;
 import io.github.markbernard.medit.dialog.SearchDialog;
 import io.github.markbernard.medit.dialog.ThemeDialog;
 
+import com.formdev.flatlaf.*;
+
 import static io.github.markbernard.medit.ApplicationPreferences.TEMP_FOLDER;
 
 /**
@@ -1385,7 +1387,8 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         }
         try {
             // Make the application look native.
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+//            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            UIManager.setLookAndFeel(new FlatIntelliJLaf());
         } catch (Exception e) {
             // System look and feel is always present.
         }

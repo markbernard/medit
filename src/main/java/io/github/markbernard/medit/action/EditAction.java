@@ -76,10 +76,8 @@ public class EditAction extends AbstractAction {
             putValue(MNEMONIC_KEY, KeyEvent.VK_U);
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Undo");
-            putValue(SMALL_ICON, 
-                    new IconGenerator("/icons/UndoSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, 
-                    new IconGenerator("/icons/Undo.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/UndoSmall.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/UndoMed.png").loadIcon());
         }
 
         @Override
@@ -108,10 +106,8 @@ public class EditAction extends AbstractAction {
             putValue(MNEMONIC_KEY, KeyEvent.VK_R);
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Redo");
-            putValue(SMALL_ICON, 
-                    new IconGenerator("/icons/RedoSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, 
-                    new IconGenerator("/icons/Redo.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/RedoSmall.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/RedoMed.png").loadIcon());
         }
 
         @Override
@@ -141,7 +137,7 @@ public class EditAction extends AbstractAction {
             putValue(NAME, "Cut");
             putValue(SHORT_DESCRIPTION, "Remove the current selection from the document and put it in the clipboard.");
             putValue(SMALL_ICON, new IconGenerator("/icons/CutSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/Cut.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/CutMed.png").loadIcon());
         }
 
         @Override
@@ -171,7 +167,7 @@ public class EditAction extends AbstractAction {
             putValue(NAME, "Copy");
             putValue(SHORT_DESCRIPTION, "Copy the current selection from the document and put it in the clipboard.");
             putValue(SMALL_ICON, new IconGenerator("/icons/CopySmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/Copy.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/CopyMed.png").loadIcon());
         }
 
         @Override
@@ -201,7 +197,7 @@ public class EditAction extends AbstractAction {
             putValue(NAME, "Paste");
             putValue(SHORT_DESCRIPTION, "Paste the clipboard contents into the current cursor location or selection.");
             putValue(SMALL_ICON, new IconGenerator("/icons/PasteSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/Paste.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/PasteMed.png").loadIcon());
         }
 
         @Override
@@ -231,7 +227,7 @@ public class EditAction extends AbstractAction {
             putValue(NAME, "Find...");
             putValue(SHORT_DESCRIPTION, "Open the find dialog.");
             putValue(SMALL_ICON, new IconGenerator("/icons/FindSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/Find.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/FindMed.png").loadIcon());
         }
 
         @Override
@@ -312,7 +308,7 @@ public class EditAction extends AbstractAction {
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Find Next");
             putValue(SMALL_ICON, new IconGenerator("/icons/FindNextSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/FindNext.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/FindNextMed.png").loadIcon());
             SwingUtilities.invokeLater(() -> putValue(ACCELERATOR_KEY, null) );
         }
 
@@ -348,7 +344,7 @@ public class EditAction extends AbstractAction {
             putValue(NAME, "Replace...");
             putValue(SHORT_DESCRIPTION, "Open the replace dialog.");
             putValue(SMALL_ICON, new IconGenerator("/icons/TextReplaceSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/TextReplace.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/TextReplaceMed.png").loadIcon());
         }
 
         @Override
@@ -376,10 +372,8 @@ public class EditAction extends AbstractAction {
             putValue(MNEMONIC_KEY, KeyEvent.VK_L);
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_L, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Go To Line...");
-            putValue(SMALL_ICON, 
-                    new IconGenerator("/icons/GoToSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, 
-                    new IconGenerator("/icons/GoTo.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/GoToSmall.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/GoToMed.png").loadIcon());
         }
 
         @Override
@@ -407,10 +401,8 @@ public class EditAction extends AbstractAction {
             putValue(MNEMONIC_KEY, KeyEvent.VK_A);
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_A, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Select All");
-            putValue(SMALL_ICON, 
-                    new IconGenerator("/icons/SelectAllSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, 
-                    new IconGenerator("/icons/SelectAll.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/SelectAllSmall.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/SelectAllMed.png").loadIcon());
         }
 
         @Override
