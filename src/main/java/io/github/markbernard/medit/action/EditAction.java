@@ -32,6 +32,7 @@ import org.fife.ui.rtextarea.RTextArea;
 import org.fife.ui.rtextarea.RecordableTextAction;
 
 import io.github.markbernard.medit.dialog.SearchDialog;
+import io.github.markbernard.medit.ApplicationPreferences;
 import io.github.markbernard.medit.IconGenerator;
 import io.github.markbernard.medit.MEdit;
 
@@ -76,8 +77,8 @@ public class EditAction extends AbstractAction {
             putValue(MNEMONIC_KEY, KeyEvent.VK_U);
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Undo");
-            putValue(SMALL_ICON, new IconGenerator("/icons/UndoSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/UndoMed.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/undo.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/undo.png").loadIcon());
         }
 
         @Override
@@ -106,8 +107,8 @@ public class EditAction extends AbstractAction {
             putValue(MNEMONIC_KEY, KeyEvent.VK_R);
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Redo");
-            putValue(SMALL_ICON, new IconGenerator("/icons/RedoSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/RedoMed.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/redo.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/redo.png").loadIcon());
         }
 
         @Override
@@ -136,8 +137,8 @@ public class EditAction extends AbstractAction {
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_X, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Cut");
             putValue(SHORT_DESCRIPTION, "Remove the current selection from the document and put it in the clipboard.");
-            putValue(SMALL_ICON, new IconGenerator("/icons/CutSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/CutMed.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/cut.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/cut.png").loadIcon());
         }
 
         @Override
@@ -166,8 +167,8 @@ public class EditAction extends AbstractAction {
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_C, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Copy");
             putValue(SHORT_DESCRIPTION, "Copy the current selection from the document and put it in the clipboard.");
-            putValue(SMALL_ICON, new IconGenerator("/icons/CopySmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/CopyMed.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/copy.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/copy.png").loadIcon());
         }
 
         @Override
@@ -196,8 +197,8 @@ public class EditAction extends AbstractAction {
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_V, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Paste");
             putValue(SHORT_DESCRIPTION, "Paste the clipboard contents into the current cursor location or selection.");
-            putValue(SMALL_ICON, new IconGenerator("/icons/PasteSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/PasteMed.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/paste.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/paste.png").loadIcon());
         }
 
         @Override
@@ -226,8 +227,8 @@ public class EditAction extends AbstractAction {
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Find...");
             putValue(SHORT_DESCRIPTION, "Open the find dialog.");
-            putValue(SMALL_ICON, new IconGenerator("/icons/FindSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/FindMed.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/find.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/find.png").loadIcon());
         }
 
         @Override
@@ -262,10 +263,8 @@ public class EditAction extends AbstractAction {
             }
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Find Next");
-            putValue(SMALL_ICON, 
-                    new IconGenerator("/icons/FindNextSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, 
-                    new IconGenerator("/icons/FindNext.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/find-next.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/find-next.png").loadIcon());
         }
 
         @Override
@@ -307,8 +306,8 @@ public class EditAction extends AbstractAction {
             putValue(MNEMONIC_KEY, KeyEvent.VK_N);
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_G, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Find Next");
-            putValue(SMALL_ICON, new IconGenerator("/icons/FindNextSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/FindNextMed.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/find-next.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/find-next.png").loadIcon());
             SwingUtilities.invokeLater(() -> putValue(ACCELERATOR_KEY, null) );
         }
 
@@ -343,8 +342,8 @@ public class EditAction extends AbstractAction {
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_H, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Replace...");
             putValue(SHORT_DESCRIPTION, "Open the replace dialog.");
-            putValue(SMALL_ICON, new IconGenerator("/icons/TextReplaceSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/TextReplaceMed.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/replace.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/replace.png").loadIcon());
         }
 
         @Override
@@ -372,8 +371,8 @@ public class EditAction extends AbstractAction {
             putValue(MNEMONIC_KEY, KeyEvent.VK_L);
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_L, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Go To Line...");
-            putValue(SMALL_ICON, new IconGenerator("/icons/GoToSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/GoToMed.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/go-to-line.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/go-to-line.png").loadIcon());
         }
 
         @Override
@@ -401,8 +400,8 @@ public class EditAction extends AbstractAction {
             putValue(MNEMONIC_KEY, KeyEvent.VK_A);
             putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_A, InputEvent.CTRL_DOWN_MASK));
             putValue(NAME, "Select All");
-            putValue(SMALL_ICON, new IconGenerator("/icons/SelectAllSmall.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/SelectAllMed.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/select-all.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/select-all.png").loadIcon());
         }
 
         @Override

@@ -24,7 +24,6 @@ import java.awt.event.KeyEvent;
 import java.nio.charset.Charset;
 
 import javax.swing.AbstractAction;
-import javax.swing.Action;
 
 import io.github.markbernard.medit.ApplicationPreferences;
 import io.github.markbernard.medit.IconGenerator;
@@ -80,19 +79,19 @@ public class DocumentAction extends AbstractAction {
          */
         private WordWrapAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_W);
-            putValue(Action.NAME, Translations.getString("DialogAction.WordWrapAction.wordwrap"));
-            putValue(Action.SHORT_DESCRIPTION, Translations.getString("DialogAction.WordWrapAction.constuctor.wordwrap.description"));
-            putValue(Action.SMALL_ICON, new IconGenerator("/icons/WordWrap" + (applicationPreferences.isWordWrap() ? "On" : "Off") + "Small.png").loadIcon());
-            putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/WordWrap" + (applicationPreferences.isWordWrap() ? "On" : "Off") + "Med.png").loadIcon());
+            putValue(MNEMONIC_KEY, KeyEvent.VK_W);
+            putValue(NAME, Translations.getString("DialogAction.WordWrapAction.wordwrap"));
+            putValue(SHORT_DESCRIPTION, Translations.getString("DialogAction.WordWrapAction.constuctor.wordwrap.description"));
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/word-wrap-" + (applicationPreferences.isWordWrap() ? "on" : "off") + ".png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/word-wrap-" + (applicationPreferences.isWordWrap() ? "on" : "off") + ".png").loadIcon());
         }
 
         @Override
         public void actionPerformed(ActionEvent e) {
             new Thread(() -> {
                 applicationPreferences.setWordWrap(!applicationPreferences.isWordWrap());
-                putValue(Action.SMALL_ICON, new IconGenerator("/icons/WordWrap" + (applicationPreferences.isWordWrap() ? "On" : "Off") + "Small.png").loadIcon());
-                putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/WordWrap" + (applicationPreferences.isWordWrap() ? "On" : "Off") + "Med.png").loadIcon());
+                putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/word-wrap-" + (applicationPreferences.isWordWrap() ? "on" : "off") + ".png").loadIcon());
+                putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/word-wrap-" + (applicationPreferences.isWordWrap() ? "on" : "off") + ".png").loadIcon());
                 mEdit.wordWrap();
             }, "Word Wrap").start();
         }

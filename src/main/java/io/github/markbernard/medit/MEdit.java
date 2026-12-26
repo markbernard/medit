@@ -101,8 +101,7 @@ import io.github.markbernard.medit.dialog.OrphanDialog;
 import io.github.markbernard.medit.dialog.SaveMacroDialog;
 import io.github.markbernard.medit.dialog.SearchDialog;
 import io.github.markbernard.medit.dialog.ThemeDialog;
-
-import com.formdev.flatlaf.*;
+import io.github.markbernard.modern.ModernLookAndFeel;
 
 import static io.github.markbernard.medit.ApplicationPreferences.TEMP_FOLDER;
 
@@ -111,13 +110,12 @@ import static io.github.markbernard.medit.ApplicationPreferences.TEMP_FOLDER;
  */
 public class MEdit extends JPanel implements WindowListener, KeyListener {
     private static final long serialVersionUID = 6486752660588948736L;
-    private static final String APPLICATION_TITLE = "JEdit";
+    private static final String APPLICATION_TITLE = "MEdit";
     private static final Logger LOGGER = LoggerFactory.getLogger(MEdit.class);
-    private static final Object TAB_LOCK = new Object();
     private static final int SERVER_PORT = 54321;
 
     private boolean insertPressed = false;
-    private final JFrame parent;
+    private JFrame parent;
     private JPanel mainStatusBarPanel;
     private TextDocument currentDocument;
     private JMenu fileRecentDocuments;
@@ -128,7 +126,8 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     private JMenuItem playbackMacro;
     private JMenuItem saveMacro;
     private JMenu listMacros;
-    private EditAction.FindNextInAreaAction findNextAction;
+    private JMenuItem fileSaveAllMenuItem;
+    private JMenuItem darkLightMenuItem;
     private JPanel editorPanel;
     private JTabbedPane tabbedPane;
     private JLabel positionLabel;
@@ -150,6 +149,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     private int newDocumentCounter;
     private transient PrintRequestAttributeSet printRequestAttributeSet;
     private boolean closeTabKeyPressed;
+    private boolean addingTab;
     private ServerSocket serverSocket;
     
     private transient ApplicationPreferences applicationPreferences;
@@ -164,6 +164,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     
     private void initGui(String... args) {
         closeTabKeyPressed = false;
+        addingTab = false;
         setLayout(new BorderLayout());
         parent.add(this, BorderLayout.CENTER);
         parent.addWindowListener(this);
@@ -195,12 +196,8 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
             }
         });
         tabbedPane.addChangeListener((ChangeEvent e) -> {
-            synchronized (TAB_LOCK) {
-                if (tabbedPane.getTabCount() > 0) {
-                    currentDocument = (TextDocument) tabbedPane.getSelectedComponent();
-                    setTitle();
-                    currentDocument.shown();
-                }
+            if (!addingTab) {
+                showSelectedDocument();
             }
         });
         editorPanel.add(tabbedPane, BorderLayout.CENTER);
@@ -213,6 +210,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         toolbar.add(new FileAction.NewAction(this));
         toolbar.add(new FileAction.OpenAction(this));
         toolbar.add(new FileAction.SaveAction(this));
+        toolbar.add(new FileAction.SaveAllAction(this));
         toolbar.add(new FileAction.ReloadAction(this));
 
         toolbar.addSeparator();
@@ -248,6 +246,8 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         fileMenu.add(fileSaveMenuItem);
         JMenuItem fileSaveAsMenuItem = new JMenuItem(new FileAction.SaveAsAction(this));
         fileMenu.add(fileSaveAsMenuItem);
+        fileSaveAllMenuItem = new JMenuItem(new FileAction.SaveAllAction(this));
+        fileMenu.add(fileSaveAllMenuItem);
         JMenuItem fileReloadMenuItem = new JMenuItem(new FileAction.ReloadAction(this));
         fileMenu.add(fileReloadMenuItem);
         fileMenu.addSeparator();
@@ -278,8 +278,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         editMenu.addSeparator();
         JMenuItem editFindMenuItem = new JMenuItem(new EditAction.FindAction(this));
         editMenu.add(editFindMenuItem);
-        findNextAction = new EditAction.FindNextInAreaAction(this);
-        JMenuItem editFindNextMenuItem = new JMenuItem(findNextAction);
+        JMenuItem editFindNextMenuItem = new JMenuItem(new EditAction.FindNextInAreaAction(this));
         editMenu.add(editFindNextMenuItem);
         JMenuItem editReplaceMenuItem = new JMenuItem(new EditAction.ReplaceAction(this));
         editMenu.add(editReplaceMenuItem);
@@ -319,6 +318,8 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
 
         JMenu preferencesMenu = new JMenu(new PreferencesAction());
         bar.add(preferencesMenu);
+        darkLightMenuItem = new JMenuItem(new PreferencesAction.DarkLightAction(this));
+        preferencesMenu.add(darkLightMenuItem);
         JMenuItem configurationMenuItem = new JMenuItem(new PreferencesAction.ConfigurationAction(this));
         preferencesMenu.add(configurationMenuItem);
         JMenuItem styleMenuItem = new JMenuItem(new PreferencesAction.StylesAction(this));
@@ -860,15 +861,26 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     }
     
     private void addDocumentToTabs(TextDocument doc) {
-        synchronized (TAB_LOCK) {
+        addingTab = true;
+        try {
             tabbedPane.addTab(null, doc);
             TabComponent tabComponent = new TabComponent(this, doc.getTitle());
             tabbedPane.setTabComponentAt(tabbedPane.indexOfComponent(doc), tabComponent);
             tabbedPane.setSelectedComponent(doc);
-            SwingUtilities.invokeLater(doc::shown);
+        } finally {
+            addingTab = false;
         }
+        SwingUtilities.invokeLater(this::showSelectedDocument);
     }
 
+    private void showSelectedDocument() {
+        if (tabbedPane.getSelectedComponent() instanceof TextDocument doc) {  // Java 16+
+            currentDocument = doc;
+            setTitle();
+            doc.shown();
+        }
+    }
+    
     /**
      * @param filePath
      */
@@ -965,6 +977,18 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     /**
      * 
      */
+    public void saveAll() {
+        TextDocument tempDocument = currentDocument;
+        for (int i=0;i<tabbedPane.getTabCount();i++) {
+            currentDocument = ((TextDocument) tabbedPane.getComponentAt(i));
+            save();
+        }
+        currentDocument = tempDocument;
+    }
+    
+    /**
+     * 
+     */
     public void reload() {
         currentDocument.reload();
     }
@@ -996,15 +1020,15 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
      * Update the main title with the currently selected tab.
      */
     public void setTitle() {
+        final TextDocument document = currentDocument;
+        
         SwingUtilities.invokeLater(() -> {
-            synchronized (TAB_LOCK) {
-                if (currentDocument != null) {
-                    parent.setTitle(currentDocument.getTitle() + " - " + APPLICATION_TITLE);
-                    int index = tabbedPane.indexOfComponent(currentDocument);
-                    if (index > -1) {
-                        TabComponent tabComponent = (TabComponent) tabbedPane.getTabComponentAt(index);
-                        tabComponent.setName(currentDocument.getTitle());
-                    }
+            if (!addingTab && document != null) {
+                parent.setTitle(document.getTitle() + " - " + APPLICATION_TITLE);
+                int index = tabbedPane.indexOfComponent(document);
+                if (index > -1) {
+                    TabComponent tabComponent = (TabComponent) tabbedPane.getTabComponentAt(index);
+                    tabComponent.setName(document.getTitle());
                 }
             }
         });
@@ -1116,6 +1140,16 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
                 mainStatusBarPanel.setVisible(applicationPreferences.isShowStatusBar());
             });
         }
+    }
+    
+    /**
+     * 
+     */
+    public void toggleDarkMode() {
+        applicationPreferences.setDarkMode(!applicationPreferences.isDarkMode());
+        ModernLookAndFeel.install(applicationPreferences.isDarkMode() ? ModernLookAndFeel.Theme.DARK : ModernLookAndFeel.Theme.LIGHT);
+        ((PreferencesAction.DarkLightAction) darkLightMenuItem.getAction()).update();
+        SwingUtilities.updateComponentTreeUI(parent);
     }
 
     /**
@@ -1385,12 +1419,15 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
                 LOGGER.error("An error occurred trying to load font {}", path, e);
             }
         }
-        try {
-            // Make the application look native.
-//            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-            UIManager.setLookAndFeel(new FlatIntelliJLaf());
-        } catch (Exception e) {
-            // System look and feel is always present.
+        if (System.getProperty("os.name").toLowerCase().contains("mac")) {
+            try {
+                // Make the application look native.
+                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            } catch (Exception e) {
+                // System look and feel is always present.
+            }
+        } else {
+            ModernLookAndFeel.install(ApplicationPreferences.getInstance().isDarkMode() ? ModernLookAndFeel.Theme.DARK : ModernLookAndFeel.Theme.LIGHT);
         }
         JFrame f = new JFrame(MEdit.APPLICATION_TITLE);
         MEdit mEdit = new MEdit(f);

@@ -7,8 +7,9 @@ import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 
 import javax.swing.AbstractAction;
-import javax.swing.Action;
 
+import io.github.markbernard.medit.ApplicationPreferences;
+import io.github.markbernard.medit.IconGenerator;
 import io.github.markbernard.medit.MEdit;
 
 /**
@@ -22,8 +23,8 @@ public class ToolsAction extends AbstractAction {
      * 
      */
     public ToolsAction() {
-        putValue(Action.MNEMONIC_KEY, KeyEvent.VK_T);
-        putValue(Action.NAME, "Tools");
+        putValue(MNEMONIC_KEY, KeyEvent.VK_T);
+        putValue(NAME, "Tools");
     }
     
     @Override
@@ -44,9 +45,11 @@ public class ToolsAction extends AbstractAction {
          */
         public BeginRecordMacroAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_B);
-            putValue(Action.NAME, "Begin Record Macro");
-            putValue(Action.SHORT_DESCRIPTION, "Start recording a new macro.");
+            putValue(MNEMONIC_KEY, KeyEvent.VK_B);
+            putValue(NAME, "Begin Record Macro");
+            putValue(SHORT_DESCRIPTION, "Start recording a new macro.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/begin-recording-macro.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/begin-recording-macro.png").loadIcon());
         }
         
         @Override
@@ -68,9 +71,11 @@ public class ToolsAction extends AbstractAction {
          */
         public EndRecordMacroAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_E);
-            putValue(Action.NAME, "End Record Macro");
-            putValue(Action.SHORT_DESCRIPTION, "Start recording a new macro.");
+            putValue(MNEMONIC_KEY, KeyEvent.VK_E);
+            putValue(NAME, "End Record Macro");
+            putValue(SHORT_DESCRIPTION, "Start recording a new macro.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/stop-recording-macro.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/stop-recording-macro.png").loadIcon());
         }
         
         @Override
@@ -92,9 +97,11 @@ public class ToolsAction extends AbstractAction {
          */
         public PlaybackMacroAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_P);
-            putValue(Action.NAME, "Playback Macro");
-            putValue(Action.SHORT_DESCRIPTION, "Play current macro.");
+            putValue(MNEMONIC_KEY, KeyEvent.VK_P);
+            putValue(NAME, "Playback Macro");
+            putValue(SHORT_DESCRIPTION, "Play current macro.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/play-macro.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/play-macro.png").loadIcon());
         }
         
         @Override
@@ -116,9 +123,11 @@ public class ToolsAction extends AbstractAction {
          */
         public SaveMacroAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_S);
-            putValue(Action.NAME, "Save Macro");
-            putValue(Action.SHORT_DESCRIPTION, "Save macro for future use.");
+            putValue(MNEMONIC_KEY, KeyEvent.VK_S);
+            putValue(NAME, "Save Macro");
+            putValue(SHORT_DESCRIPTION, "Save macro for future use.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/save-macro.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/save-macro.png").loadIcon());
         }
         
         @Override
@@ -138,9 +147,9 @@ public class ToolsAction extends AbstractAction {
          * 
          */
         public ListMacroAction() {
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_L);
-            putValue(Action.NAME, "Available Macros");
-            putValue(Action.SHORT_DESCRIPTION, "List avilable macros.");
+            putValue(MNEMONIC_KEY, KeyEvent.VK_L);
+            putValue(NAME, "Available Macros");
+            putValue(SHORT_DESCRIPTION, "List avilable macros.");
         }
         
         @Override
@@ -170,12 +179,12 @@ public class ToolsAction extends AbstractAction {
             this.macroName = macroName;
             this.mEdit = mEdit;
             if (item != -1) {
-                putValue(Action.MNEMONIC_KEY, KeyEvent.VK_1 + item);
-                putValue(Action.NAME, (item + 1) + ". " + macroName);
+                putValue(MNEMONIC_KEY, KeyEvent.VK_1 + item);
+                putValue(NAME, (item + 1) + ". " + macroName);
             } else {
-                putValue(Action.NAME, macroName);
+                putValue(NAME, macroName);
             }
-            putValue(Action.SHORT_DESCRIPTION, "Run " + macroName + ".xml");
+            putValue(SHORT_DESCRIPTION, "Run " + macroName + ".xml");
         }
 
         @Override

@@ -69,6 +69,7 @@ public class ApplicationPreferences {
     private static ApplicationPreferences instance;
     
     private File configurationPath;
+    private boolean configurationLoaded;
     /** Location to save macros */
     public File macroPath;
 
@@ -172,6 +173,8 @@ public class ApplicationPreferences {
     private int differenceDialogHeight;
     @Element(required = false)
     private int differenceDialogDividerLocation;
+    @Element(required = false)
+    private boolean darkMode;
     
     /**
      * @return The one instance
@@ -186,6 +189,7 @@ public class ApplicationPreferences {
     }
     
     private ApplicationPreferences() {
+        configurationLoaded = false;
         String os = System.getProperty("os.name", "Linux");
         if (os.toLowerCase().contains("mac")) {
             configurationPath = new File(USER_HOME + "/Library/Preferences/medit");
@@ -265,6 +269,7 @@ public class ApplicationPreferences {
         differenceDialogWidth = 1280;
         differenceDialogHeight = 1024;
         differenceDialogDividerLocation = 640;
+        darkMode = false;
     }
     
     private void copy(ApplicationPreferences copyFrom) {
@@ -318,6 +323,7 @@ public class ApplicationPreferences {
         differenceDialogWidth = copyFrom.differenceDialogWidth;
         differenceDialogHeight = copyFrom.differenceDialogHeight;
         differenceDialogDividerLocation = copyFrom.differenceDialogDividerLocation;
+        darkMode = copyFrom.darkMode;
     }
     
     /**
@@ -327,21 +333,22 @@ public class ApplicationPreferences {
      * @param frame The application window.
      */
     public void loadPrefs(JFrame frame) {
-        if (configurationPath.exists()) {
+        if (!configurationLoaded && configurationPath.exists()) {
             File configFile = new File(configurationPath.getAbsolutePath() + FILE_PATH_SEPARATOR + CONFIG_FILE_NAME);
             try {
                 if (configFile.exists()) {
                     Serializer serializer = new Persister();
                     ApplicationPreferences temp = serializer.read(ApplicationPreferences.class, configFile);
                     copy(temp);
-                }
-                frame.setBounds(windowX, windowY, windowWidth, windowHeight);
-                if (windowMaximized) {
-                    frame.setExtendedState(Frame.MAXIMIZED_BOTH);
+                    configurationLoaded = true;
                 }
             } catch (Exception e) {
                 LOGGER.error("Could not load configuration file: {}", configFile.getAbsolutePath(), e);
             }
+        }
+        frame.setBounds(windowX, windowY, windowWidth, windowHeight);
+        if (windowMaximized) {
+            frame.setExtendedState(Frame.MAXIMIZED_BOTH);
         }
     }
 
@@ -1008,5 +1015,19 @@ public class ApplicationPreferences {
      */
     public void setDifferenceDialogDividerLocation(int differenceDialogDividerLocation) {
         this.differenceDialogDividerLocation = differenceDialogDividerLocation;
+    }
+
+    /**
+     * @return the darkMode
+     */
+    public boolean isDarkMode() {
+        return darkMode;
+    }
+
+    /**
+     * @param darkMode the darkMode to set
+     */
+    public void setDarkMode(boolean darkMode) {
+        this.darkMode = darkMode;
     }
 }

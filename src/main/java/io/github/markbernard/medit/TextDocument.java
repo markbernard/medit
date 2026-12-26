@@ -140,6 +140,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     private final Object threadLock = new Object();
     private Thread backupThread;
     private long nextBackupTime;
+    private boolean saving;
 
     private final transient ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
     
@@ -150,6 +151,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     public TextDocument(MEdit mEdit, int documentNumber) {
         checkForFileChanges = false;
         backupAlive = true;
+        saving = false;
         this.mEdit = mEdit;
         newFileName = "new " + documentNumber;
         fileName = newFileName;
@@ -169,6 +171,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     public TextDocument(MEdit mEdit, File file) {
         checkForFileChanges = true;
         backupAlive = true;
+        saving = false;
         this.mEdit = mEdit;
         contentBuffer = new StringBuilder();
         parseFileName(file.getAbsolutePath().replace("\\", "/"));
@@ -737,7 +740,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                     nextBackupTime = System.currentTimeMillis() + BACKUP_INTERVAL;
                     while (backupAlive) {
                         long timeCheck = System.currentTimeMillis();
-                        if (dirty && timeCheck >= nextBackupTime) {
+                        if (!saving && dirty && timeCheck >= nextBackupTime) {
                             performBackup();
                             nextBackupTime = timeCheck + BACKUP_INTERVAL;
                         } else {
@@ -793,7 +796,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     public boolean save() {
         boolean result = false;
         
-        if (checkEncoding()) {
+        if (dirty && checkEncoding()) {
             if (fileName.equals(newFileName)) {
                 result = saveAs();
             } else {
@@ -818,6 +821,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         if (checkEncoding()) {
             String lastFilePath = applicationPreferences.getCurrentFilePath();
             JFileChooser fileChooser = new JFileChooser(lastFilePath);
+            fileChooser.setSelectedFile(new File(applicationPreferences.getCurrentFilePath() + FILE_PATH_SEPARATOR + fileName));
             if (fileChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
                 File selectedFile = fileChooser.getSelectedFile();
                 String selectedFilePath = selectedFile.getAbsolutePath().replace("\\", "/");
@@ -860,39 +864,44 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         final JComponent parentComponent = this;
         SwingUtilities.invokeLater(() -> {
             synchronized (fileAccessLock) {
-                File file = new File(path);
-                if (clearDirty) {
-                    File backupFile = new File(file.getAbsolutePath() + ".bak");
-                    try {
-                        FileUtils.copyFile(file, backupFile);
-                    } catch (IOException e) {
-                        LOGGER.error("Could not backup " + file.getAbsolutePath() + " before save.", e);
-                    }
-                }
-                try (Writer out = new OutputStreamWriter(new FileOutputStream(path), charset)) {
-                    if (applicationPreferences.isConvertTabsOrSpacesOnSave()) {
-                        if (applicationPreferences.isSpacesInsteadOfTabs()) {
-                            syntaxTextArea.convertTabsToSpaces();
-                        } else {
-                            syntaxTextArea.convertSpacesToTabs();
+                saving = true;
+                try {
+                    File file = new File(path);
+                    if (clearDirty) {
+                        File backupFile = new File(file.getAbsolutePath() + ".bak");
+                        try {
+                            FileUtils.copyFile(file, backupFile);
+                        } catch (IOException e) {
+                            LOGGER.error("Could not backup " + file.getAbsolutePath() + " before save.", e);
                         }
                     }
-                    if (clearDirty) {
-                        dirty = false;
+                    try (Writer out = new OutputStreamWriter(new FileOutputStream(path), charset)) {
+                        if (applicationPreferences.isConvertTabsOrSpacesOnSave()) {
+                            if (applicationPreferences.isSpacesInsteadOfTabs()) {
+                                syntaxTextArea.convertTabsToSpaces();
+                            } else {
+                                syntaxTextArea.convertSpacesToTabs();
+                            }
+                        }
+                        if (clearDirty) {
+                            dirty = false;
+                        }
+                        out.write(syntaxTextArea.getText());
+                        out.flush();
+                        fileLength = Files.size(file.toPath());
+                        fileTime = Files.getLastModifiedTime(file.toPath());
+                        checkForFileChanges = true;
+                    } catch (FileNotFoundException e) {
+                        String errorMessage = "Unable to create the file: " + path + "\n" + e.getMessage();
+                        if (readOnly) {
+                            errorMessage = "Unable to write to file: " + path + "\n" + e.getMessage();
+                        }
+                        JOptionPane.showMessageDialog(parentComponent, errorMessage, "Error saving file", JOptionPane.ERROR_MESSAGE);
+                    } catch (IOException e) {
+                        JOptionPane.showMessageDialog(parentComponent, "Unable to save the file: " + path, "Error saving file", JOptionPane.ERROR_MESSAGE);
                     }
-                    out.write(syntaxTextArea.getText());
-                    out.flush();
-                    fileLength = Files.size(file.toPath());
-                    fileTime = Files.getLastModifiedTime(file.toPath());
-                    checkForFileChanges = true;
-                } catch (FileNotFoundException e) {
-                    String errorMessage = "Unable to create the file: " + path + "\n" + e.getMessage();
-                    if (readOnly) {
-                        errorMessage = "Unable to write to file: " + path + "\n" + e.getMessage();
-                    }
-                    JOptionPane.showMessageDialog(parentComponent, errorMessage, "Error saving file", JOptionPane.ERROR_MESSAGE);
-                } catch (IOException e) {
-                    JOptionPane.showMessageDialog(parentComponent, "Unable to save the file: " + path, "Error saving file", JOptionPane.ERROR_MESSAGE);
+                } finally {
+                    saving = false;
                 }
             }
         });

@@ -23,8 +23,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 
 import javax.swing.AbstractAction;
-import javax.swing.Action;
 
+import io.github.markbernard.medit.ApplicationPreferences;
 import io.github.markbernard.medit.IconGenerator;
 import io.github.markbernard.medit.MEdit;
 import io.github.markbernard.medit.Translations;
@@ -62,9 +62,9 @@ public class HelpAction extends AbstractAction {
             this.mEdit = mEdit;
             putValue(NAME, Translations.getString("HelpAction.ViewHelpAction.constuctor.viewhelp"));
             putValue(MNEMONIC_KEY, KeyEvent.VK_V);
-            putValue(Action.SHORT_DESCRIPTION, Translations.getString("HelpAction.ViewHelpAction.constuctor.open"));
-            putValue(Action.SMALL_ICON, new IconGenerator("/icons/HelpSmall.png").loadIcon());
-            putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/Help.png").loadIcon());
+            putValue(SHORT_DESCRIPTION, Translations.getString("HelpAction.ViewHelpAction.constuctor.open"));
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/help.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/help.png").loadIcon());
         }
 
         @Override
@@ -88,8 +88,8 @@ public class HelpAction extends AbstractAction {
             this.mEdit = mEdit;
             putValue(NAME, Translations.getString("HelpAction.AboutAction.constuctor.about"));
             putValue(MNEMONIC_KEY, KeyEvent.VK_A);
-            putValue(Action.SMALL_ICON, new IconGenerator("/icons/AboutSmall.png").loadIcon());
-            putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/About.png").loadIcon());
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/about.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/about.png").loadIcon());
         }
 
         @Override

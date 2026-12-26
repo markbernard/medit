@@ -24,9 +24,9 @@ import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 
 import javax.swing.AbstractAction;
-import javax.swing.Action;
 import javax.swing.KeyStroke;
 
+import io.github.markbernard.medit.ApplicationPreferences;
 import io.github.markbernard.medit.IconGenerator;
 import io.github.markbernard.medit.MEdit;
 
@@ -42,8 +42,8 @@ public class FileAction extends AbstractAction {
      * Set up values appropriate to the File menu.
      */
     public FileAction() {
-        putValue(Action.MNEMONIC_KEY, KeyEvent.VK_F);
-        putValue(Action.NAME, "File");
+        putValue(MNEMONIC_KEY, KeyEvent.VK_F);
+        putValue(NAME, "File");
     }
     
     @Override
@@ -67,12 +67,12 @@ public class FileAction extends AbstractAction {
          */
         public NewAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_N);
-            putValue(Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_N, InputEvent.CTRL_DOWN_MASK));
-            putValue(Action.NAME, "New");
-            putValue(Action.SHORT_DESCRIPTION, "Create a new blank document.");
-            putValue(Action.SMALL_ICON, new IconGenerator("/icons/NewFileSmall.png").loadIcon());
-            putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/NewFileMed.png").loadIcon());
+            putValue(MNEMONIC_KEY, KeyEvent.VK_N);
+            putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_N, InputEvent.CTRL_DOWN_MASK));
+            putValue(NAME, "New");
+            putValue(SHORT_DESCRIPTION, "Create a new blank document.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/new-file.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/new-file.png").loadIcon());
         }
         
         @Override
@@ -97,12 +97,12 @@ public class FileAction extends AbstractAction {
          */
         public OpenAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_O);
-            putValue(Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_O, InputEvent.CTRL_DOWN_MASK));
-            putValue(Action.NAME, "Open...");
-            putValue(Action.SHORT_DESCRIPTION, "Load a document from disk.");
-            putValue(Action.SMALL_ICON, new IconGenerator("/icons/OpenFileSmall.png").loadIcon());
-            putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/OpenFileMed.png").loadIcon());
+            putValue(MNEMONIC_KEY, KeyEvent.VK_O);
+            putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_O, InputEvent.CTRL_DOWN_MASK));
+            putValue(NAME, "Open...");
+            putValue(SHORT_DESCRIPTION, "Load a document from disk.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/open-file.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/open-file.png").loadIcon());
         }
         
         @Override
@@ -127,12 +127,12 @@ public class FileAction extends AbstractAction {
          */
         public SaveAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_S);
-            putValue(Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK));
-            putValue(Action.NAME, "Save");
-            putValue(Action.SHORT_DESCRIPTION, "Save a document to disk.");
-            putValue(Action.SMALL_ICON, new IconGenerator("/icons/SaveSmall.png").loadIcon());
-            putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/SaveMed.png").loadIcon());
+            putValue(MNEMONIC_KEY, KeyEvent.VK_S);
+            putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK));
+            putValue(NAME, "Save");
+            putValue(SHORT_DESCRIPTION, "Save a document to disk.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/save-file.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/save-file.png").loadIcon());
         }
         
         @Override
@@ -157,17 +157,45 @@ public class FileAction extends AbstractAction {
          */
         public SaveAsAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_A);
-            putValue(Action.DISPLAYED_MNEMONIC_INDEX_KEY, 5);
-            putValue(Action.NAME, "Save As...");
-            putValue(Action.SHORT_DESCRIPTION, "Save the document with a new name.");
-            putValue(Action.SMALL_ICON, new IconGenerator("/icons/SaveAsSmall.png").loadIcon());
-            putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/SaveAsMed.png").loadIcon());
+            putValue(MNEMONIC_KEY, KeyEvent.VK_A);
+            putValue(DISPLAYED_MNEMONIC_INDEX_KEY, 5);
+            putValue(NAME, "Save As...");
+            putValue(SHORT_DESCRIPTION, "Save the document with a new name.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/save-file-as.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/save-file-as.png").loadIcon());
         }
         
         @Override
         public void actionPerformed(ActionEvent e) {
             new Thread(mEdit::saveAs, "Save As").start();
+        }
+    }
+
+    /**
+     * 
+     * @author Mark Bernard
+     */
+    public static class SaveAllAction extends AbstractAction {
+        private static final long serialVersionUID = 7350532082130834589L;
+        private final transient MEdit mEdit;
+
+        /**
+         * Set up values appropriate to the Save All menu item.
+         * 
+         * @param mEdit 
+         */
+        public SaveAllAction(MEdit mEdit) {
+            this.mEdit = mEdit;
+            putValue(MNEMONIC_KEY, KeyEvent.VK_V);
+            putValue(NAME, "Save All");
+            putValue(SHORT_DESCRIPTION, "Save all unsaved documents.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/save-all-files.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/save-all-files.png").loadIcon());
+        }
+        
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            new Thread(mEdit::saveAll, "Save All").start();
         }
     }
 
@@ -187,11 +215,11 @@ public class FileAction extends AbstractAction {
          */
         public ReloadAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_L);
-            putValue(Action.NAME, "Reload");
-            putValue(Action.SHORT_DESCRIPTION, "Reload document from disk.");
-            putValue(Action.SMALL_ICON, new IconGenerator("/icons/ReloadSmall.png").loadIcon());
-            putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/ReloadMed.png").loadIcon());
+            putValue(MNEMONIC_KEY, KeyEvent.VK_L);
+            putValue(NAME, "Reload");
+            putValue(SHORT_DESCRIPTION, "Reload document from disk.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/reload-file.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/reload-file.png").loadIcon());
         }
         
         @Override
@@ -216,11 +244,11 @@ public class FileAction extends AbstractAction {
          */
         public PageSetupAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_U);
-            putValue(Action.NAME, "Page Setup...");
-            putValue(Action.SHORT_DESCRIPTION, "Edit printer page settings.");
-            putValue(Action.SMALL_ICON, new IconGenerator("/icons/PageSetupSmall.png").loadIcon());
-            putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/PageSetupMed.png").loadIcon());
+            putValue(MNEMONIC_KEY, KeyEvent.VK_U);
+            putValue(NAME, "Page Setup...");
+            putValue(SHORT_DESCRIPTION, "Edit printer page settings.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/page-setup.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/page-setup.png").loadIcon());
         }
         
         @Override
@@ -245,12 +273,12 @@ public class FileAction extends AbstractAction {
          */
         public PrintAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_P);
-            putValue(Action.ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK));
-            putValue(Action.NAME, "Print...");
-            putValue(Action.SHORT_DESCRIPTION, "Open the print dialog.");
-            putValue(Action.SMALL_ICON, new IconGenerator("/icons/PrintSmall.png").loadIcon());
-            putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/PrintMed.png").loadIcon());
+            putValue(MNEMONIC_KEY, KeyEvent.VK_P);
+            putValue(ACCELERATOR_KEY, KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.CTRL_DOWN_MASK));
+            putValue(NAME, "Print...");
+            putValue(SHORT_DESCRIPTION, "Open the print dialog.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/print.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/print.png").loadIcon());
         }
         
         @Override
@@ -275,11 +303,11 @@ public class FileAction extends AbstractAction {
          */
         public ExitAction(MEdit mEdit) {
             this.mEdit = mEdit;
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_X);
-            putValue(Action.NAME, "Exit");
-            putValue(Action.SHORT_DESCRIPTION, "Exit JNotepad.");
-            putValue(Action.SMALL_ICON, new IconGenerator("/icons/ExitSmall.png").loadIcon());
-            putValue(Action.LARGE_ICON_KEY, new IconGenerator("/icons/ExitMed.png").loadIcon());
+            putValue(MNEMONIC_KEY, KeyEvent.VK_X);
+            putValue(NAME, "Exit");
+            putValue(SHORT_DESCRIPTION, "Exit JNotepad.");
+            putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/exit.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/exit.png").loadIcon());
         }
         
         @Override
@@ -300,8 +328,8 @@ public class FileAction extends AbstractAction {
          * Set up values appropriate to the Recent Documents sub menu.
          */
         public FileRecentDocumentsAction() {
-            putValue(Action.MNEMONIC_KEY, KeyEvent.VK_R);
-            putValue(Action.NAME, "Recent Documents");
+            putValue(MNEMONIC_KEY, KeyEvent.VK_R);
+            putValue(NAME, "Recent Documents");
         }
         @Override
         public void actionPerformed(ActionEvent arg0) {
@@ -330,12 +358,12 @@ public class FileAction extends AbstractAction {
                 this.filePath = filePath;
                 this.mEdit = mEdit;
                 if (item != -1) {
-                    putValue(Action.MNEMONIC_KEY, KeyEvent.VK_1 + item);
-                    putValue(Action.NAME, (item + 1) + ". " + filePath);
+                    putValue(MNEMONIC_KEY, KeyEvent.VK_1 + item);
+                    putValue(NAME, (item + 1) + ". " + filePath);
                 } else {
-                    putValue(Action.NAME, filePath);
+                    putValue(NAME, filePath);
                 }
-                putValue(Action.SHORT_DESCRIPTION, "Open document at " + filePath + ".");
+                putValue(SHORT_DESCRIPTION, "Open document at " + filePath + ".");
             }
 
             @Override
