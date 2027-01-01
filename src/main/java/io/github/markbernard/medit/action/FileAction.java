@@ -307,7 +307,7 @@ public class FileAction extends AbstractAction {
             putValue(NAME, "Exit");
             putValue(SHORT_DESCRIPTION, "Exit JNotepad.");
             putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/exit.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/exit.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/exit.png").loadIcon());
         }
         
         @Override

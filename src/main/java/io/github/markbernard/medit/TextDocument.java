@@ -64,7 +64,6 @@ import java.util.Map.Entry;
 
 import javax.print.attribute.PrintRequestAttributeSet;
 import javax.swing.Action;
-import javax.swing.ImageIcon;
 import javax.swing.InputMap;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
@@ -92,6 +91,8 @@ import org.apache.tika.parser.ParseContext;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.SyntaxConstants;
 import org.fife.ui.rsyntaxtextarea.Theme;
+import org.fife.ui.rtextarea.Gutter;
+import org.fife.ui.rtextarea.GutterIconInfo;
 import org.fife.ui.rtextarea.RTextScrollPane;
 import org.fife.ui.rtextarea.RUndoManager;
 import org.fife.ui.rtextarea.SearchContext;
@@ -141,6 +142,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     private Thread backupThread;
     private long nextBackupTime;
     private boolean saving;
+    private File backupFile;
 
     private final transient ApplicationPreferences applicationPreferences = ApplicationPreferences.getInstance();
     
@@ -199,8 +201,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         syntaxTextArea.setTabsEmulated(applicationPreferences.isSpacesInsteadOfTabs());
         syntaxTextArea.setTabSize(applicationPreferences.getTabSize());
         syntaxTextArea.setLineWrap(applicationPreferences.isWordWrap());
-        textScrollPane.getGutter().setBookmarkIcon(new ImageIcon(getClass().getResource("/icons/BookmarkIcon.png")));
-        textScrollPane.getGutter().setBookmarkingEnabled(true);
+        updateAfterTheme();
         textScrollPane.setIconRowHeaderEnabled(true);
         disableCtrlTab(syntaxTextArea);
         syntaxTextArea.addFocusListener(this);
@@ -208,6 +209,25 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
         dirty = false;
     }
 
+    /**
+     * If a theme switch occurs while MEdit is running this needs to be called again.
+     */
+    public void updateAfterTheme() {
+        GutterIconInfo[] infoList = textScrollPane.getGutter().getBookmarks();
+        Gutter gutter = textScrollPane.getGutter();
+        gutter.setBookmarkIcon(new IconGenerator("/icons/" + (applicationPreferences.isDarkMode() ? "dark" : "light") + "/16x16/bookmark.png").loadIcon());
+        gutter.setBookmarkingEnabled(true);
+        for (GutterIconInfo info : infoList) {
+            try {
+                int offset = info.getMarkedOffset();
+                int line = syntaxTextArea.getLineOfOffset(offset);
+                gutter.toggleBookmark(line);
+            } catch (BadLocationException e) {
+                /* should not happen as i am getting locations that already exist */
+            }
+        }
+    }
+    
     private void disableCtrlTab(JComponent component) {
         // 1. Remove Ctrl+Tab from Forward Traversal Keys
         Set<AWTKeyStroke> forwardKeys = new HashSet<>(
@@ -622,7 +642,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     }
     
     private void checkForNewerBackup(File path) {
-        File backupFile = new File(path.getAbsolutePath() + ".new");
+        backupFile = new File(path.getAbsolutePath() + ".new");
         if (backupFile.exists()) {
             try {
                 FileTime backupFileTime = Files.getLastModifiedTime(backupFile.toPath());
@@ -740,7 +760,9 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                     nextBackupTime = System.currentTimeMillis() + BACKUP_INTERVAL;
                     while (backupAlive) {
                         long timeCheck = System.currentTimeMillis();
-                        if (!saving && dirty && timeCheck >= nextBackupTime) {
+                        if (saving) {
+                            nextBackupTime = timeCheck + BACKUP_INTERVAL;
+                        } else if (dirty && timeCheck >= nextBackupTime) {
                             performBackup();
                             nextBackupTime = timeCheck + BACKUP_INTERVAL;
                         } else {
@@ -754,8 +776,6 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
     }
     
     private void performBackup() {
-        File backupFile;
-        
         if (filePath.isBlank()) {
             backupFile = new File(TEMP_FOLDER + fileName + ".new");
             backupFile.getParentFile().mkdirs();
@@ -791,6 +811,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      * If a call to saveAs is made and the user cancels during the file save dialog 
      * then false will be returned.
      * 
+     * @param backupFileBeforeSave 
      * @return true if the save was not interrupted, false otherwise
      */
     public boolean save() {
@@ -813,6 +834,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
      * Display a dialog to the user asking for a location and name of the file
      * to save. If the user cancels the dialog then return false.
      * 
+     * @param backupFileBeforeSave 
      * @return false if the user cancels the file save dialog, true otherwise
      */
     public boolean saveAs() {
@@ -883,11 +905,15 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
                                 syntaxTextArea.convertSpacesToTabs();
                             }
                         }
-                        if (clearDirty) {
-                            dirty = false;
-                        }
                         out.write(syntaxTextArea.getText());
                         out.flush();
+                        if (clearDirty) {
+                            dirty = false;
+                            if (backupFile != null && backupFile.exists()) {
+                                backupFile.delete();
+                                backupFile = null;
+                            }
+                        }
                         fileLength = Files.size(file.toPath());
                         fileTime = Files.getLastModifiedTime(file.toPath());
                         checkForFileChanges = true;
@@ -906,7 +932,7 @@ public class TextDocument extends JPanel implements DocumentListener, KeyListene
             }
         });
     }
-
+    
     /**
      * Check if this tab can be closed. If it is the last tab
      * a check is made to see if it is a new tab with no changes.

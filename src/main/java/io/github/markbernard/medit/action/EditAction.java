@@ -168,7 +168,7 @@ public class EditAction extends AbstractAction {
             putValue(NAME, "Copy");
             putValue(SHORT_DESCRIPTION, "Copy the current selection from the document and put it in the clipboard.");
             putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/copy.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/copy.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/copy.png").loadIcon());
         }
 
         @Override
@@ -343,7 +343,7 @@ public class EditAction extends AbstractAction {
             putValue(NAME, "Replace...");
             putValue(SHORT_DESCRIPTION, "Open the replace dialog.");
             putValue(SMALL_ICON, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/replace.png").loadIcon());
-            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/16x16/replace.png").loadIcon());
+            putValue(LARGE_ICON_KEY, new IconGenerator("/icons/" + (ApplicationPreferences.getInstance().isDarkMode() ? "dark" : "light") + "/24x24/replace.png").loadIcon());
         }
 
         @Override

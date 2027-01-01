@@ -55,6 +55,7 @@ import io.github.markbernard.medit.theme.RSyntaxTheme;
 import io.github.markbernard.medit.theme.ThemeManager;
 import io.github.markbernard.medit.ApplicationPreferences;
 import io.github.markbernard.medit.DocumentFormatType;
+import io.github.markbernard.medit.IconGenerator;
 import io.github.markbernard.medit.ResourceCleanup;
 import io.github.markbernard.medit.Translations;
 
@@ -485,7 +486,7 @@ public class ThemeDialog extends JDialog implements WindowListener {
         syntaxTextArea = new RSyntaxTextArea();
         scrollPane = new RTextScrollPane(syntaxTextArea);
         syntaxTextArea.setEditable(false);
-        scrollPane.getGutter().setBookmarkIcon(new ImageIcon(getClass().getResource("/icons/BookmarkIcon.png")));
+        scrollPane.getGutter().setBookmarkIcon(new IconGenerator("/icons/" + (applicationPreferences.isDarkMode() ? "dark" : "light") + "/16x16/bookmark.png").loadIcon());
         scrollPane.getGutter().setBookmarkingEnabled(true);
         scrollPane.setIconRowHeaderEnabled(true);
         samplePanel.add(scrollPane, BorderLayout.CENTER);

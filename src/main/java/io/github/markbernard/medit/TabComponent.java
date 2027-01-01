@@ -37,8 +37,9 @@ import javax.swing.JPanel;
 public class TabComponent extends JPanel implements MouseListener {
     private static final long serialVersionUID = 2208710958031050223L;
     private final transient MEdit mEdit;
-    private final JLabel labelName;
-    private final SimpleIcon simpleIcon;
+    private JLabel labelName;
+    private SimpleIcon simpleIcon;
+    private final ApplicationPreferences applicationPreferences;
 
     /**
      * @param mEdit 
@@ -49,12 +50,24 @@ public class TabComponent extends JPanel implements MouseListener {
         setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
         setOpaque(false);
         setLayout(new BorderLayout(10, 0));
-        simpleIcon = new SimpleIcon(new IconGenerator("/icons/TabClose.png").loadIcon(), 
-                new IconGenerator("/icons/TabCloseHover.png").loadIcon(), new IconGenerator("/icons/TabClosePressed.png").loadIcon());
+        applicationPreferences = ApplicationPreferences.getInstance();
+        simpleIcon = new SimpleIcon(new IconGenerator("/icons/" + (applicationPreferences.isDarkMode() ? "dark" : "light") + "/16x16/close-tab.png").loadIcon(), 
+                new IconGenerator("/icons/" + (applicationPreferences.isDarkMode() ? "dark" : "light") + "/16x16/close-tab-hover.png").loadIcon(), 
+                new IconGenerator("/icons/" + (applicationPreferences.isDarkMode() ? "dark" : "light") + "/16x16/close-tab-pressed.png").loadIcon());
         add(simpleIcon, BorderLayout.WEST);
         simpleIcon.addMouseListener(this);
         labelName = new JLabel(componentName);
         add(labelName);
+    }
+    
+    /**
+     * If a theme switch occurs while MEdit is running this needs to be called again.
+     */
+    public void updateAfterTheme() {
+        simpleIcon.setIcon(new IconGenerator("/icons/" + (applicationPreferences.isDarkMode() ? "dark" : "light") + "/16x16/close-tab.png").loadIcon());
+        simpleIcon.setHoverIcon(new IconGenerator("/icons/" + (applicationPreferences.isDarkMode() ? "dark" : "light") + "/16x16/close-tab-hover.png").loadIcon());
+        simpleIcon.setPressedIcon(new IconGenerator("/icons/" + (applicationPreferences.isDarkMode() ? "dark" : "light") + "/16x16/close-tab-pressed.png").loadIcon());
+        simpleIcon.repaint();
     }
 
     @Override
@@ -102,9 +115,9 @@ public class TabComponent extends JPanel implements MouseListener {
     class SimpleIcon extends JComponent {
         private static final long serialVersionUID = 4289034267693173133L;
 
-        private final transient Icon icon;
-        private final transient Icon hoverIcon;
-        private final transient Icon pressedIcon;
+        private transient Icon icon;
+        private transient Icon hoverIcon;
+        private transient Icon pressedIcon;
         
         private boolean hover;
         private boolean pressed;
@@ -146,5 +159,25 @@ public class TabComponent extends JPanel implements MouseListener {
             this.pressed = pressed;
         }
 
+        /**
+         * @param icon the icon to set
+         */
+        public void setIcon(Icon icon) {
+            this.icon = icon;
+        }
+
+        /**
+         * @param hoverIcon the hoverIcon to set
+         */
+        public void setHoverIcon(Icon hoverIcon) {
+            this.hoverIcon = hoverIcon;
+        }
+
+        /**
+         * @param pressedIcon the pressedIcon to set
+         */
+        public void setPressedIcon(Icon pressedIcon) {
+            this.pressedIcon = pressedIcon;
+        }
     }
 }

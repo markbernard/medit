@@ -139,6 +139,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     private JLabel macroRecordLabel;
     private JLabel filePathLabel;
     private JCheckBoxMenuItem formatWordWrap;
+    private JToolBar toolbar;
     private String findTerm;
     private String replaceTerm;
     private boolean findDownDirection;
@@ -176,6 +177,8 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         newDocumentCounter = 1;
         createTabbedPane();
         createMenus();
+        toolbar = new JToolBar();
+        editorPanel.add(toolbar, BorderLayout.NORTH);
         createToolBar();
         createStatusBar();
         setupCtrlTab(tabbedPane);
@@ -204,8 +207,6 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     }
     
     private void createToolBar() {
-        JToolBar toolbar = new JToolBar();
-        editorPanel.add(toolbar, BorderLayout.NORTH);
         toolbar.setFloatable(false);
         toolbar.add(new FileAction.NewAction(this));
         toolbar.add(new FileAction.OpenAction(this));
@@ -233,11 +234,11 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
     }
 
     private void createMenus() {
-        JMenuBar bar = new JMenuBar();
-        parent.setJMenuBar(bar);
+        JMenuBar menuBar = new JMenuBar();
+        parent.setJMenuBar(menuBar);
         
         JMenu fileMenu = new JMenu(new FileAction());
-        bar.add(fileMenu);
+        menuBar.add(fileMenu);
         JMenuItem fileNewMenuItem = new JMenuItem(new FileAction.NewAction(this));
         fileMenu.add(fileNewMenuItem);
         JMenuItem fileOpenMenuItem = new JMenuItem(new FileAction.OpenAction(this));
@@ -263,7 +264,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         updateRecentDocuments();
 
         JMenu editMenu = new JMenu(new EditAction());
-        bar.add(editMenu);
+        menuBar.add(editMenu);
         editUndoMenuItem = new JMenuItem(new EditAction.UndoAction(this));
         editMenu.add(editUndoMenuItem);
         editRedoMenuItem= new JMenuItem(new EditAction.RedoAction(this));
@@ -296,7 +297,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         editMenu.add(toggleCommentMenuItem);
         
         JMenu documentMenu = new JMenu(new DocumentAction());
-        bar.add(documentMenu);
+        menuBar.add(documentMenu);
         formatWordWrap = new JCheckBoxMenuItem(DocumentAction.WordWrapAction.getInstance(this));
         documentMenu.add(formatWordWrap);
         documentMenu.addSeparator();
@@ -317,7 +318,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         }
 
         JMenu preferencesMenu = new JMenu(new PreferencesAction());
-        bar.add(preferencesMenu);
+        menuBar.add(preferencesMenu);
         darkLightMenuItem = new JMenuItem(new PreferencesAction.DarkLightAction(this));
         preferencesMenu.add(darkLightMenuItem);
         JMenuItem configurationMenuItem = new JMenuItem(new PreferencesAction.ConfigurationAction(this));
@@ -326,7 +327,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         preferencesMenu.add(styleMenuItem);
 
         JMenu toolsMenu = new JMenu(new ToolsAction());
-        bar.add(toolsMenu);
+        menuBar.add(toolsMenu);
         beginRecordMacro = new JMenuItem(new ToolsAction.BeginRecordMacroAction(this));
         toolsMenu.add(beginRecordMacro);
         endRecordMacro = new JMenuItem(new ToolsAction.EndRecordMacroAction(this));
@@ -342,7 +343,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         addAvailableMacros(toolsMenu);
 
         JMenu helpMenu = new JMenu(new HelpAction());
-        bar.add(helpMenu);
+        menuBar.add(helpMenu);
         JMenuItem helpAboutMenuItem = new JMenuItem(new HelpAction.AboutAction(this));
         helpMenu.add(helpAboutMenuItem);
     }
@@ -457,7 +458,7 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         if (tempFiles != null) {
             List<String> orphanFiles = new ArrayList<>();
             for (File tempFile : tempFiles) {
-                if (tempFile.getAbsolutePath().endsWith(".bak")) {
+                if (tempFile.getAbsolutePath().endsWith(".new")) {
                     orphanFiles.add(tempFile.getAbsolutePath());
                 }
             }
@@ -1150,6 +1151,20 @@ public class MEdit extends JPanel implements WindowListener, KeyListener {
         ModernLookAndFeel.install(applicationPreferences.isDarkMode() ? ModernLookAndFeel.Theme.DARK : ModernLookAndFeel.Theme.LIGHT);
         ((PreferencesAction.DarkLightAction) darkLightMenuItem.getAction()).update();
         SwingUtilities.updateComponentTreeUI(parent);
+        for (int i=0;i<tabbedPane.getTabCount();i++) {
+            final int index = i;
+            SwingUtilities.invokeLater(() -> {
+                TabComponent tabComponent = (TabComponent) tabbedPane.getTabComponentAt(index);
+                tabComponent.updateAfterTheme();
+                TextDocument textDocument = (TextDocument) tabbedPane.getComponentAt(index);
+                textDocument.updateAfterTheme();
+            });
+        }
+        SwingUtilities.invokeLater(() -> {
+            toolbar.removeAll();
+            createToolBar();
+            createMenus();
+        });
     }
 
     /**
